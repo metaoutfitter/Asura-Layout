@@ -5,6 +5,9 @@
     <LangVersion>12</LangVersion>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Asura.Layout.GameTests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Asura.Layout.Core\Asura.Layout.Core.csproj" />
   </ItemGroup>
 </Project>
