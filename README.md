@@ -172,6 +172,26 @@ config.UseWebDefaults = true;       // use web CSS defaults
 
 ## Performance
 
+### Optimizations
+
+Asura.Layout is tuned for game engine use where consistent frame times and low GC pressure matter:
+
+**Layout caching** — each node caches its last layout result. When `CalculateLayout()` is called again, unchanged subtrees are skipped entirely. A single dirty node in a 100-node tree relayouts in **0.14 µs** with **zero heap allocations**. This is critical for streaming LLM text where only the active message changes each frame.
+
+**Object pooling** — `AsuraNode` instances are recycled through an internal `NodePool` (backed by `ConcurrentBag<Node>`). When you call `Dispose()`, nodes return to the pool instead of becoming garbage. The next `AsuraNode.Create()` reuses them. Share an `AsuraConfig` across create/dispose cycles to benefit from pooling (~17% allocation reduction).
+
+**Lazy initialization** — children lists, grid track lists, and other collections are only allocated when first used. Leaf nodes (the majority in most UIs) avoid ~432 bytes of unnecessary heap allocations.
+
+**Inline storage** — `CachedMeasurement[8]` uses `[InlineArray]` instead of a heap array. `processedDimensions` uses two fields instead of an array. Style values use 16-bit packed handles with inline small-integer storage.
+
+**AggressiveInlining** — hot-path methods called millions of times during layout (`IsRow`, `IsDefined`, `Unwrap`, `FlexStartEdge`, `InexactEquals`) are marked `[MethodImpl(AggressiveInlining)]` to eliminate call overhead.
+
+**FlexLine list pooling** — the `List<Node>` used to collect children per flex line is rented from a pool and returned after use, avoiding transient list allocations during layout.
+
+**Measure function caching** — the internal delegate wrapper for measure functions is created once and reused, avoiding closure allocations on every layout pass.
+
+### Benchmarks
+
 Benchmarks on .NET 8, Release build:
 
 ### Throughput
