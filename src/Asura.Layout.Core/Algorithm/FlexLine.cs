@@ -1,5 +1,6 @@
 namespace Asura.Layout.Core.Algorithm;
 
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Asura.Layout.Core.Enums;
 using Asura.Layout.Core.Node;
@@ -23,10 +24,28 @@ internal struct FlexLineRunningLayout
 /// </summary>
 internal struct FlexLine
 {
+    private static readonly ConcurrentBag<List<Node>> s_listPool = new();
+
     public List<Node> ItemsInFlow;
     public float SizeConsumed;
     public int NumberOfAutoMargins;
     public FlexLineRunningLayout Layout;
+
+    public static List<Node> RentList()
+    {
+        if (s_listPool.TryTake(out var list))
+        {
+            list.Clear();
+            return list;
+        }
+        return new List<Node>(16);
+    }
+
+    public static void ReturnList(List<Node> list)
+    {
+        list.Clear();
+        s_listPool.Add(list);
+    }
 }
 
 /// <summary>
@@ -52,7 +71,7 @@ internal static class FlexLineCalculator
 
         var line = new FlexLine
         {
-            ItemsInFlow = new List<Node>(),
+            ItemsInFlow = FlexLine.RentList(),
             SizeConsumed = 0f,
             NumberOfAutoMargins = 0,
             Layout = new FlexLineRunningLayout()

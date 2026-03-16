@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 
 namespace Asura.Layout.Core.Numeric;
 
@@ -9,10 +10,22 @@ internal readonly struct FloatOptional : IEquatable<FloatOptional>
     public FloatOptional() => _value = float.NaN;
     public FloatOptional(float value) => _value = value;
 
-    public bool IsUndefined => float.IsNaN(_value);
-    public bool IsDefined => !float.IsNaN(_value);
+    public bool IsUndefined
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => float.IsNaN(_value);
+    }
 
+    public bool IsDefined
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => !float.IsNaN(_value);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public float Unwrap() => _value;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public float UnwrapOr(float defaultValue) => IsDefined ? _value : defaultValue;
 
     public bool Equals(FloatOptional other) =>

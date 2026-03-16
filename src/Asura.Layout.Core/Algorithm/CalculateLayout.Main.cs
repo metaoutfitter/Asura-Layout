@@ -201,7 +201,10 @@ internal static partial class LayoutAlgorithm
 
             // Check if we got any items (might be done)
             if (flexLine.ItemsInFlow.Count == 0)
+            {
+                FlexLine.ReturnList(flexLine.ItemsInFlow);
                 break;
+            }
 
             bool canSkipFlex = !performLayout && sizingModeCrossDim == SizingMode.StretchFit;
 
@@ -398,6 +401,7 @@ internal static partial class LayoutAlgorithm
             totalLineCrossDim += flexLine.Layout.CrossDim + appliedCrossGap;
             maxLineMainDim = Comparison.MaxOrDefined(maxLineMainDim, flexLine.Layout.MainDim);
 
+            FlexLine.ReturnList(flexLine.ItemsInFlow);
             lineCount++;
         }
 

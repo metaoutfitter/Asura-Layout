@@ -4,10 +4,12 @@ namespace Asura.Layout;
 
 using Asura.Layout.Core.Config;
 using Asura.Layout.Core.Enums;
+using Asura.Layout.Core.Memory;
 
 public sealed class AsuraConfig : IDisposable
 {
     internal Config Internal { get; }
+    internal NodePool Pool { get; } = new();
     private bool _disposed;
 
     public AsuraConfig()

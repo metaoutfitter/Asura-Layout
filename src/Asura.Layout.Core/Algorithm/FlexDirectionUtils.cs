@@ -1,12 +1,15 @@
 namespace Asura.Layout.Core.Algorithm;
 
+using System.Runtime.CompilerServices;
 using Asura.Layout.Core.Enums;
 
 internal static class FlexDirectionUtils
 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsRow(FlexDirection direction) =>
         direction == FlexDirection.Row || direction == FlexDirection.RowReverse;
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsColumn(FlexDirection direction) =>
         direction == FlexDirection.Column || direction == FlexDirection.ColumnReverse;
 
@@ -23,6 +26,7 @@ internal static class FlexDirectionUtils
     public static FlexDirection CrossDirection(FlexDirection direction) =>
         IsColumn(direction) ? FlexDirection.Row : FlexDirection.Column;
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Edge FlexStartEdge(FlexDirection direction) => direction switch
     {
         FlexDirection.Column => Edge.Top,
@@ -32,6 +36,7 @@ internal static class FlexDirectionUtils
         _ => Edge.Top,
     };
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Edge FlexEndEdge(FlexDirection direction) => direction switch
     {
         FlexDirection.Column => Edge.Bottom,
@@ -55,6 +60,7 @@ internal static class FlexDirectionUtils
         return Edge.Bottom;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Dimension Dimension(FlexDirection direction) =>
         IsRow(direction) ? Enums.Dimension.Width : Enums.Dimension.Height;
 

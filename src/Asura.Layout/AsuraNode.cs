@@ -16,14 +16,20 @@ public sealed class AsuraNode : IDisposable
     private readonly AsuraConfig _config;
     private readonly List<AsuraNode> _children = new();
     private bool _disposed;
+    private MeasureFunction _publicMeasureFunc;
+    private MeasureFunc _cachedInternalMeasureFunc;
 
-    private AsuraNode(AsuraConfig config)
+    private AsuraNode(AsuraConfig config, Node node)
     {
         _config = config;
-        Internal = new Node(config.Internal);
+        Internal = node;
     }
 
-    public static AsuraNode Create(AsuraConfig config) => new(config);
+    public static AsuraNode Create(AsuraConfig config)
+    {
+        var node = config.Pool.Rent(config.Internal);
+        return new AsuraNode(config, node);
+    }
 
     // === Style Properties ===
     public FlexDirection FlexDirection
@@ -192,11 +198,13 @@ public sealed class AsuraNode : IDisposable
     // === Measure / Callbacks ===
     public void SetMeasureFunc(MeasureFunction func)
     {
-        Internal.SetMeasureFunc((node, w, wMode, h, hMode) =>
+        _publicMeasureFunc = func;
+        _cachedInternalMeasureFunc ??= (node, w, wMode, h, hMode) =>
         {
-            var result = func(this, w, wMode, h, hMode);
+            var result = _publicMeasureFunc(this, w, wMode, h, hMode);
             return new MeasureOutput(result.Width, result.Height);
-        });
+        };
+        Internal.SetMeasureFunc(_cachedInternalMeasureFunc);
     }
 
     public void SetBaselineFunc(BaselineFunction func)
@@ -228,7 +236,13 @@ public sealed class AsuraNode : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        // Detach children from the internal node first so that
+        // Clear() on this node won't touch already-pooled child nodes.
+        Internal.RemoveAllChildren();
+        foreach (var child in _children)
+            child.Dispose();
         _children.Clear();
+        _config.Pool.Return(Internal);
     }
 
     // === Internal Helpers ===
