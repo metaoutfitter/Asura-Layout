@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Asura.Layout.GameTests" />
+    <InternalsVisibleTo Include="Asura.Layout.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Asura.Layout.Core\Asura.Layout.Core.csproj" />
