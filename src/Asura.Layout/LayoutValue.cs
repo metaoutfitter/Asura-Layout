@@ -13,6 +13,9 @@ public readonly struct LayoutValue : IEquatable<LayoutValue>
     public static LayoutValue Percent(float value) => new(value, LayoutUnit.Percent);
     public static LayoutValue Auto => new(float.NaN, LayoutUnit.Auto);
     public static LayoutValue Undefined => new(float.NaN, LayoutUnit.Undefined);
+    public static LayoutValue MaxContent => new(float.NaN, LayoutUnit.MaxContent);
+    public static LayoutValue FitContent => new(float.NaN, LayoutUnit.FitContent);
+    public static LayoutValue Stretch => new(float.NaN, LayoutUnit.Stretch);
 
     public bool IsPercent => Unit == LayoutUnit.Percent;
     public bool IsAuto => Unit == LayoutUnit.Auto;
@@ -27,4 +30,4 @@ public readonly struct LayoutValue : IEquatable<LayoutValue>
     public static bool operator !=(LayoutValue left, LayoutValue right) => !left.Equals(right);
 }
 
-public enum LayoutUnit : byte { Undefined, Point, Percent, Auto }
+public enum LayoutUnit : byte { Undefined, Point, Percent, Auto, MaxContent, FitContent, Stretch }

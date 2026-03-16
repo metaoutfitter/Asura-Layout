@@ -256,6 +256,9 @@ public sealed class AsuraNode : IDisposable
         LayoutUnit.Point => StyleSizeLength.Points(v.Value),
         LayoutUnit.Percent => StyleSizeLength.Percent(v.Value),
         LayoutUnit.Auto => StyleSizeLength.Auto(),
+        LayoutUnit.MaxContent => StyleSizeLength.MaxContent(),
+        LayoutUnit.FitContent => StyleSizeLength.FitContent(),
+        LayoutUnit.Stretch => StyleSizeLength.Stretch(),
         _ => StyleSizeLength.Undefined(),
     };
 
@@ -265,6 +268,9 @@ public sealed class AsuraNode : IDisposable
         if (ssl.IsAuto) return LayoutValue.Auto;
         if (ssl.IsPoints) return LayoutValue.Point(ssl.Value.Unwrap());
         if (ssl.IsPercent) return LayoutValue.Percent(ssl.Value.Unwrap());
+        if (ssl.IsMaxContent) return LayoutValue.MaxContent;
+        if (ssl.IsFitContent) return LayoutValue.FitContent;
+        if (ssl.IsStretch) return LayoutValue.Stretch;
         return LayoutValue.Undefined;
     }
 

@@ -205,6 +205,51 @@ public class PercentageTest
         root.Dispose();
     }
 
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Percentage_flex_basis_cross_min_height()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.Width = 200;
+        root.Height = 200;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.FlexGrow = 1;
+        root_child0.MinHeight = LayoutValue.Percent(60);
+        root.Add(root_child0);
+        var root_child1 = AsuraNode.Create(config);
+        root_child1.FlexGrow = 2;
+        root_child1.MinHeight = LayoutValue.Percent(10);
+        root.Add(root_child1);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(200f, root.Layout.Width);
+        Assert.Equal(200f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(200f, root_child0.Layout.Width);
+        Assert.Equal(120f, root_child0.Layout.Height);
+        Assert.Equal(0f, root_child1.Layout.Left);
+        Assert.Equal(120f, root_child1.Layout.Top);
+        Assert.Equal(200f, root_child1.Layout.Width);
+        Assert.Equal(80f, root_child1.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(200f, root.Layout.Width);
+        Assert.Equal(200f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(200f, root_child0.Layout.Width);
+        Assert.Equal(120f, root_child0.Layout.Height);
+        Assert.Equal(0f, root_child1.Layout.Left);
+        Assert.Equal(120f, root_child1.Layout.Top);
+        Assert.Equal(200f, root_child1.Layout.Width);
+        Assert.Equal(80f, root_child1.Layout.Height);
+        root.Dispose();
+    }
+
     [Fact]
     public void Percentage_flex_basis_main_max_height()
     {
@@ -951,6 +996,132 @@ public class PercentageTest
         root.Dispose();
     }
 
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Percent_of_min_main()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.FlexDirection = FlexDirection.Row;
+        root.MinWidth = 60;
+        root.Height = 50;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.Width = LayoutValue.Percent(50);
+        root_child0.Height = 20;
+        root.Add(root_child0);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(60f, root.Layout.Width);
+        Assert.Equal(50f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(30f, root_child0.Layout.Width);
+        Assert.Equal(20f, root_child0.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(60f, root.Layout.Width);
+        Assert.Equal(50f, root.Layout.Height);
+        Assert.Equal(30f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(30f, root_child0.Layout.Width);
+        Assert.Equal(20f, root_child0.Layout.Height);
+        root.Dispose();
+    }
+
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Percent_of_min_main_multiple()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.FlexDirection = FlexDirection.Row;
+        root.MinWidth = 60;
+        root.Height = 50;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.Width = LayoutValue.Percent(50);
+        root_child0.Height = 20;
+        root.Add(root_child0);
+        var root_child1 = AsuraNode.Create(config);
+        root_child1.Width = LayoutValue.Percent(50);
+        root_child1.Height = 20;
+        root.Add(root_child1);
+        var root_child2 = AsuraNode.Create(config);
+        root_child2.Width = LayoutValue.Percent(50);
+        root_child2.Height = 20;
+        root.Add(root_child2);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(60f, root.Layout.Width);
+        Assert.Equal(50f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(30f, root_child0.Layout.Width);
+        Assert.Equal(20f, root_child0.Layout.Height);
+        Assert.Equal(30f, root_child1.Layout.Left);
+        Assert.Equal(0f, root_child1.Layout.Top);
+        Assert.Equal(30f, root_child1.Layout.Width);
+        Assert.Equal(20f, root_child1.Layout.Height);
+        Assert.Equal(60f, root_child2.Layout.Left);
+        Assert.Equal(0f, root_child2.Layout.Top);
+        Assert.Equal(30f, root_child2.Layout.Width);
+        Assert.Equal(20f, root_child2.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(60f, root.Layout.Width);
+        Assert.Equal(50f, root.Layout.Height);
+        Assert.Equal(30f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(30f, root_child0.Layout.Width);
+        Assert.Equal(20f, root_child0.Layout.Height);
+        Assert.Equal(0f, root_child1.Layout.Left);
+        Assert.Equal(0f, root_child1.Layout.Top);
+        Assert.Equal(30f, root_child1.Layout.Width);
+        Assert.Equal(20f, root_child1.Layout.Height);
+        Assert.Equal(-30f, root_child2.Layout.Left);
+        Assert.Equal(0f, root_child2.Layout.Top);
+        Assert.Equal(30f, root_child2.Layout.Width);
+        Assert.Equal(20f, root_child2.Layout.Height);
+        root.Dispose();
+    }
+
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Percent_of_max_main()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.FlexDirection = FlexDirection.Row;
+        root.MaxWidth = 60;
+        root.Height = 50;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.Width = LayoutValue.Percent(50);
+        root_child0.Height = 20;
+        root.Add(root_child0);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(0f, root.Layout.Width);
+        Assert.Equal(50f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(0f, root_child0.Layout.Width);
+        Assert.Equal(20f, root_child0.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(0f, root.Layout.Width);
+        Assert.Equal(50f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(0f, root_child0.Layout.Width);
+        Assert.Equal(20f, root_child0.Layout.Height);
+        root.Dispose();
+    }
+
     [Fact]
     public void Percent_of_minmax_cross_stretched()
     {
@@ -1028,6 +1199,40 @@ public class PercentageTest
         root.PositionType = PositionType.Absolute;
         root.MinWidth = 60;
         root.MaxWidth = 60;
+        root.Height = 50;
+        root.AlignItems = Align.FlexStart;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.Width = LayoutValue.Percent(50);
+        root_child0.Height = 20;
+        root.Add(root_child0);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(60f, root.Layout.Width);
+        Assert.Equal(50f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(30f, root_child0.Layout.Width);
+        Assert.Equal(20f, root_child0.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(60f, root.Layout.Width);
+        Assert.Equal(50f, root.Layout.Height);
+        Assert.Equal(30f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(30f, root_child0.Layout.Width);
+        Assert.Equal(20f, root_child0.Layout.Height);
+        root.Dispose();
+    }
+
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Percent_of_min_cross_unstretched()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.MinWidth = 60;
         root.Height = 50;
         root.AlignItems = Align.FlexStart;
         var root_child0 = AsuraNode.Create(config);

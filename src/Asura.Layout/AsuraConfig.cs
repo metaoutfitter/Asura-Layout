@@ -3,6 +3,7 @@ using System;
 namespace Asura.Layout;
 
 using Asura.Layout.Core.Config;
+using Asura.Layout.Core.Enums;
 
 public sealed class AsuraConfig : IDisposable
 {
@@ -24,6 +25,11 @@ public sealed class AsuraConfig : IDisposable
     {
         get => Internal.UseWebDefaults;
         set => Internal.UseWebDefaults = value;
+    }
+
+    public void SetExperimentalFeatureEnabled(ExperimentalFeature feature, bool enabled)
+    {
+        Internal.SetExperimentalFeatureEnabled(feature, enabled);
     }
 
     public void Dispose()

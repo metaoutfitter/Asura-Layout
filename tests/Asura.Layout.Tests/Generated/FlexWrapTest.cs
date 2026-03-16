@@ -8,6 +8,75 @@ namespace Asura.Layout.Tests.Generated;
 
 public class FlexWrapTest
 {
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Wrap_column()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.Height = 100;
+        root.FlexWrap = Wrap.Wrap;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.Height = 30;
+        root_child0.Width = 30;
+        root.Add(root_child0);
+        var root_child1 = AsuraNode.Create(config);
+        root_child1.Height = 30;
+        root_child1.Width = 30;
+        root.Add(root_child1);
+        var root_child2 = AsuraNode.Create(config);
+        root_child2.Height = 30;
+        root_child2.Width = 30;
+        root.Add(root_child2);
+        var root_child3 = AsuraNode.Create(config);
+        root_child3.Height = 30;
+        root_child3.Width = 30;
+        root.Add(root_child3);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(30f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(30f, root_child0.Layout.Width);
+        Assert.Equal(30f, root_child0.Layout.Height);
+        Assert.Equal(0f, root_child1.Layout.Left);
+        Assert.Equal(30f, root_child1.Layout.Top);
+        Assert.Equal(30f, root_child1.Layout.Width);
+        Assert.Equal(30f, root_child1.Layout.Height);
+        Assert.Equal(0f, root_child2.Layout.Left);
+        Assert.Equal(60f, root_child2.Layout.Top);
+        Assert.Equal(30f, root_child2.Layout.Width);
+        Assert.Equal(30f, root_child2.Layout.Height);
+        Assert.Equal(30f, root_child3.Layout.Left);
+        Assert.Equal(0f, root_child3.Layout.Top);
+        Assert.Equal(30f, root_child3.Layout.Width);
+        Assert.Equal(30f, root_child3.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(30f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(30f, root_child0.Layout.Width);
+        Assert.Equal(30f, root_child0.Layout.Height);
+        Assert.Equal(0f, root_child1.Layout.Left);
+        Assert.Equal(30f, root_child1.Layout.Top);
+        Assert.Equal(30f, root_child1.Layout.Width);
+        Assert.Equal(30f, root_child1.Layout.Height);
+        Assert.Equal(0f, root_child2.Layout.Left);
+        Assert.Equal(60f, root_child2.Layout.Top);
+        Assert.Equal(30f, root_child2.Layout.Width);
+        Assert.Equal(30f, root_child2.Layout.Height);
+        Assert.Equal(-30f, root_child3.Layout.Left);
+        Assert.Equal(0f, root_child3.Layout.Top);
+        Assert.Equal(30f, root_child3.Layout.Width);
+        Assert.Equal(30f, root_child3.Layout.Height);
+        root.Dispose();
+    }
+
     [Fact]
     public void Wrap_row()
     {

@@ -75,6 +75,95 @@ public class MinMaxDimensionTest
         root.Dispose();
     }
 
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Min_height()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.Width = 100;
+        root.Height = 100;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.FlexGrow = 1;
+        root_child0.MinHeight = 60;
+        root.Add(root_child0);
+        var root_child1 = AsuraNode.Create(config);
+        root_child1.FlexGrow = 1;
+        root.Add(root_child1);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(100f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(100f, root_child0.Layout.Width);
+        Assert.Equal(60f, root_child0.Layout.Height);
+        Assert.Equal(0f, root_child1.Layout.Left);
+        Assert.Equal(60f, root_child1.Layout.Top);
+        Assert.Equal(100f, root_child1.Layout.Width);
+        Assert.Equal(40f, root_child1.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(100f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(100f, root_child0.Layout.Width);
+        Assert.Equal(60f, root_child0.Layout.Height);
+        Assert.Equal(0f, root_child1.Layout.Left);
+        Assert.Equal(60f, root_child1.Layout.Top);
+        Assert.Equal(100f, root_child1.Layout.Width);
+        Assert.Equal(40f, root_child1.Layout.Height);
+        root.Dispose();
+    }
+
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Min_width()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.Width = 100;
+        root.Height = 100;
+        root.FlexDirection = FlexDirection.Row;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.FlexGrow = 1;
+        root_child0.MinWidth = 60;
+        root.Add(root_child0);
+        var root_child1 = AsuraNode.Create(config);
+        root_child1.FlexGrow = 1;
+        root.Add(root_child1);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(100f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(60f, root_child0.Layout.Width);
+        Assert.Equal(100f, root_child0.Layout.Height);
+        Assert.Equal(60f, root_child1.Layout.Left);
+        Assert.Equal(0f, root_child1.Layout.Top);
+        Assert.Equal(40f, root_child1.Layout.Width);
+        Assert.Equal(100f, root_child1.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(100f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(40f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(60f, root_child0.Layout.Width);
+        Assert.Equal(100f, root_child0.Layout.Height);
+        Assert.Equal(0f, root_child1.Layout.Left);
+        Assert.Equal(0f, root_child1.Layout.Top);
+        Assert.Equal(40f, root_child1.Layout.Width);
+        Assert.Equal(100f, root_child1.Layout.Height);
+        root.Dispose();
+    }
+
     [Fact]
     public void Justify_content_min_max()
     {

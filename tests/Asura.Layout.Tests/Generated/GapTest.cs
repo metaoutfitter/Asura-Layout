@@ -2420,4 +2420,87 @@ public class GapTest
         Assert.Equal(300f, root_child2.Layout.Height);
         root.Dispose();
     }
+
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Row_gap_percent_wrapping_with_min_width()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.FlexDirection = FlexDirection.Row;
+        root.MinWidth = 300;
+        root.Internal.Style.SetGap(Gutter.All, StyleLength.Percent(10));
+        root.FlexWrap = Wrap.Wrap;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.Width = 100;
+        root_child0.Height = 100;
+        root.Add(root_child0);
+        var root_child1 = AsuraNode.Create(config);
+        root_child1.Width = 100;
+        root_child1.Height = 100;
+        root.Add(root_child1);
+        var root_child2 = AsuraNode.Create(config);
+        root_child2.Width = 100;
+        root_child2.Height = 100;
+        root.Add(root_child2);
+        var root_child3 = AsuraNode.Create(config);
+        root_child3.Width = 100;
+        root_child3.Height = 100;
+        root.Add(root_child3);
+        var root_child4 = AsuraNode.Create(config);
+        root_child4.Width = 100;
+        root_child4.Height = 100;
+        root.Add(root_child4);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(300f, root.Layout.Width);
+        Assert.Equal(300f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(100f, root_child0.Layout.Width);
+        Assert.Equal(100f, root_child0.Layout.Height);
+        Assert.Equal(130f, root_child1.Layout.Left);
+        Assert.Equal(0f, root_child1.Layout.Top);
+        Assert.Equal(100f, root_child1.Layout.Width);
+        Assert.Equal(100f, root_child1.Layout.Height);
+        Assert.Equal(0f, root_child2.Layout.Left);
+        Assert.Equal(100f, root_child2.Layout.Top);
+        Assert.Equal(100f, root_child2.Layout.Width);
+        Assert.Equal(100f, root_child2.Layout.Height);
+        Assert.Equal(130f, root_child3.Layout.Left);
+        Assert.Equal(100f, root_child3.Layout.Top);
+        Assert.Equal(100f, root_child3.Layout.Width);
+        Assert.Equal(100f, root_child3.Layout.Height);
+        Assert.Equal(0f, root_child4.Layout.Left);
+        Assert.Equal(200f, root_child4.Layout.Top);
+        Assert.Equal(100f, root_child4.Layout.Width);
+        Assert.Equal(100f, root_child4.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(300f, root.Layout.Width);
+        Assert.Equal(300f, root.Layout.Height);
+        Assert.Equal(200f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(100f, root_child0.Layout.Width);
+        Assert.Equal(100f, root_child0.Layout.Height);
+        Assert.Equal(70f, root_child1.Layout.Left);
+        Assert.Equal(0f, root_child1.Layout.Top);
+        Assert.Equal(100f, root_child1.Layout.Width);
+        Assert.Equal(100f, root_child1.Layout.Height);
+        Assert.Equal(200f, root_child2.Layout.Left);
+        Assert.Equal(100f, root_child2.Layout.Top);
+        Assert.Equal(100f, root_child2.Layout.Width);
+        Assert.Equal(100f, root_child2.Layout.Height);
+        Assert.Equal(70f, root_child3.Layout.Left);
+        Assert.Equal(100f, root_child3.Layout.Top);
+        Assert.Equal(100f, root_child3.Layout.Width);
+        Assert.Equal(100f, root_child3.Layout.Height);
+        Assert.Equal(200f, root_child4.Layout.Left);
+        Assert.Equal(200f, root_child4.Layout.Top);
+        Assert.Equal(100f, root_child4.Layout.Width);
+        Assert.Equal(100f, root_child4.Layout.Height);
+        root.Dispose();
+    }
 }

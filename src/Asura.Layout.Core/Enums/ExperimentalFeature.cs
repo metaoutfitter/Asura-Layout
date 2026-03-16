@@ -1,6 +1,6 @@
 namespace Asura.Layout.Core.Enums;
 
-internal enum ExperimentalFeature
+public enum ExperimentalFeature
 {
     WebFlexBasis,
     AbsolutePercentageAgainstPaddingEdge,

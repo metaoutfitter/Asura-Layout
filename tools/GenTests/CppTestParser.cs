@@ -8,34 +8,10 @@ public class CppTestParser
     // Features we cannot translate - skip tests containing these
     private static readonly string[] SkipPatterns =
     [
-        "YGNodeSetMeasureFunc",
         "YGNodeSetBaselineFunc",
         "YGNodeSetDirtiedFunc",
         "YGNodeSetIsReferenceBaseline",
         "YGNodeSetNodeType",
-        "YGNodeStyleSetFlexBasisFitContent",
-        "YGNodeStyleSetFlexBasisMaxContent",
-        "YGNodeStyleSetFlexBasisStretch",
-        "YGNodeStyleSetWidthFitContent",
-        "YGNodeStyleSetWidthMaxContent",
-        "YGNodeStyleSetWidthStretch",
-        "YGNodeStyleSetHeightFitContent",
-        "YGNodeStyleSetHeightMaxContent",
-        "YGNodeStyleSetHeightStretch",
-        "YGNodeStyleSetMinWidthFitContent",
-        "YGNodeStyleSetMinWidthMaxContent",
-        "YGNodeStyleSetMinWidthStretch",
-        "YGNodeStyleSetMinHeightFitContent",
-        "YGNodeStyleSetMinHeightMaxContent",
-        "YGNodeStyleSetMinHeightStretch",
-        "YGNodeStyleSetMaxWidthFitContent",
-        "YGNodeStyleSetMaxWidthMaxContent",
-        "YGNodeStyleSetMaxWidthStretch",
-        "YGNodeStyleSetMaxHeightFitContent",
-        "YGNodeStyleSetMaxHeightMaxContent",
-        "YGNodeStyleSetMaxHeightStretch",
-        "YGConfigSetExperimentalFeatureEnabled",
-        "YGNodeStyleSetDirection(",  // Direction is set differently
     ];
 
     // Enum mappings: YG prefix value -> C# enum
@@ -110,14 +86,23 @@ public class CppTestParser
         ["YGGutterColumn"] = "Gutter.Column",
         ["YGGutterRow"] = "Gutter.Row",
         ["YGGutterAll"] = "Gutter.All",
+
+        // ExperimentalFeature
+        ["YGExperimentalFeatureWebFlexBasis"] = "ExperimentalFeature.WebFlexBasis",
+        ["YGExperimentalFeatureAbsolutePercentageAgainstPaddingEdge"] = "ExperimentalFeature.AbsolutePercentageAgainstPaddingEdge",
+        ["YGExperimentalFeatureFixFlexBasisFitContent"] = "ExperimentalFeature.FixFlexBasisFitContent",
     };
 
+    // Track YGNodeSetContext text per node variable, used when translating YGNodeSetMeasureFunc
+    [ThreadStatic]
+    private static Dictionary<string, string>? _contextMap;
+
     /// <summary>
-    /// Parse a C++ test file and return a list of (testName, csharpBody) pairs.
+    /// Parse a C++ test file and return a list of (testName, csharpBody, gtestSkip) tuples.
     /// </summary>
-    public static List<(string Name, string Body)> ParseTests(string cppContent)
+    public static List<(string Name, string Body, bool GtestSkip)> ParseTests(string cppContent)
     {
-        var results = new List<(string, string)>();
+        var results = new List<(string, string, bool)>();
 
         // Split into individual TEST blocks
         var testPattern = new Regex(
@@ -141,10 +126,14 @@ public class CppTestParser
             // Check if we should skip this test
             if (ShouldSkip(body)) continue;
 
+            bool hasGtestSkip = body.Contains("GTEST_SKIP()");
+
+            // Reset context map for each test
+            _contextMap = new Dictionary<string, string>();
             var csBody = TranslateBody(body);
             if (csBody != null)
             {
-                results.Add((testName, csBody));
+                results.Add((testName, csBody, hasGtestSkip));
             }
         }
 
@@ -213,6 +202,10 @@ public class CppTestParser
         if (line.StartsWith("//") || line.StartsWith("#") || line.StartsWith("/*") || line.StartsWith("*"))
             return null;
 
+        // GTEST_SKIP() - skip this line (test still gets generated)
+        if (trimmed == "GTEST_SKIP()" || trimmed.StartsWith("GTEST_SKIP()"))
+            return null;
+
         // YGConfigNew
         if (Regex.IsMatch(trimmed, @"(const\s+)?YGConfigRef\s+(\w+)\s*=\s*YGConfigNew\(\)"))
         {
@@ -225,6 +218,69 @@ public class CppTestParser
         {
             var m = Regex.Match(trimmed, @"(const\s+)?YGNodeRef\s+(\w+)\s*=\s*YGNodeNewWithConfig\((\w+)\)");
             return $"var {m.Groups[2].Value} = AsuraNode.Create({m.Groups[3].Value});";
+        }
+
+        // YGConfigSetExperimentalFeatureEnabled(config, feature, true/false)
+        {
+            var m = Regex.Match(trimmed, @"YGConfigSetExperimentalFeatureEnabled\((\w+),\s*(YG\w+),\s*(true|false)\)");
+            if (m.Success)
+            {
+                var config = m.Groups[1].Value;
+                var feature = MapEnum(m.Groups[2].Value);
+                var enabled = m.Groups[3].Value;
+                return $"{config}.SetExperimentalFeatureEnabled({feature}, {enabled});";
+            }
+        }
+
+        // YGNodeSetContext(node, (void*)"text") - store for later use with measure func
+        {
+            var m = Regex.Match(trimmed, @"YGNodeSetContext\((\w+),\s*\(void\*\)\s*""((?:[^""\\]|\\.)*)""");
+            if (m.Success)
+            {
+                var node = m.Groups[1].Value;
+                var text = m.Groups[2].Value;
+                _contextMap ??= new Dictionary<string, string>();
+                _contextMap[node] = text;
+                return null; // Don't emit anything; will be used when SetMeasureFunc is called
+            }
+        }
+
+        // YGNodeSetMeasureFunc(node, &facebook::yoga::test::IntrinsicSizeMeasure)
+        {
+            var m = Regex.Match(trimmed, @"YGNodeSetMeasureFunc\((\w+),\s*&facebook::yoga::test::IntrinsicSizeMeasure\)");
+            if (m.Success)
+            {
+                var node = m.Groups[1].Value;
+                _contextMap ??= new Dictionary<string, string>();
+                if (_contextMap.TryGetValue(node, out var text))
+                {
+                    // Escape the text for C# string literal
+                    var escaped = text.Replace("\\", "\\\\").Replace("\"", "\\\"");
+                    return $"{node}.SetMeasureFunc(MeasureFunctions.CreateIntrinsicSizeMeasure(\"{escaped}\"));";
+                }
+                else
+                {
+                    // No context set, use empty string
+                    return $"{node}.SetMeasureFunc(MeasureFunctions.CreateIntrinsicSizeMeasure(\"\"));";
+                }
+            }
+        }
+
+        // Size keyword setters: YGNodeStyleSet{Prop}{FitContent|MaxContent|Stretch}(node)
+        // These cover Width, Height, MinWidth, MinHeight, MaxWidth, MaxHeight, FlexBasis
+        {
+            var m = Regex.Match(trimmed, @"YGNodeStyleSet(\w+)(FitContent|MaxContent|Stretch)\((\w+)\)");
+            if (m.Success)
+            {
+                var prop = m.Groups[1].Value;
+                var keyword = m.Groups[2].Value;
+                var node = m.Groups[3].Value;
+                var csProp = MapSizeKeywordProp(prop);
+                if (csProp != null)
+                {
+                    return $"{node}.{csProp} = LayoutValue.{keyword};";
+                }
+            }
         }
 
         // YGNodeStyleSetFlexDirection(node, YGFlexDirectionColumn)
@@ -413,6 +469,25 @@ public class CppTestParser
         return $"// SKIPPED: {line}";
     }
 
+    /// <summary>
+    /// Map a C++ property name used in size keyword setters to the C# property name.
+    /// e.g., "Width" -> "Width", "MinWidth" -> "MinWidth", "FlexBasis" -> "FlexBasis"
+    /// </summary>
+    private static string? MapSizeKeywordProp(string cppProp)
+    {
+        return cppProp switch
+        {
+            "Width" => "Width",
+            "Height" => "Height",
+            "MinWidth" => "MinWidth",
+            "MinHeight" => "MinHeight",
+            "MaxWidth" => "MaxWidth",
+            "MaxHeight" => "MaxHeight",
+            "FlexBasis" => "FlexBasis",
+            _ => null,
+        };
+    }
+
     private static bool TryMatchStyleSetEnum(string line, string cppProp, string csProp, out string? result)
     {
         var m = Regex.Match(line, $@"YGNodeStyleSet{cppProp}\((\w+),\s*(YG\w+)\)");
@@ -554,7 +629,7 @@ public class CppTestParser
     /// <summary>
     /// Generate a complete C# test file from parsed tests.
     /// </summary>
-    public static string GenerateCSharpFile(string className, List<(string Name, string Body)> tests)
+    public static string GenerateCSharpFile(string className, List<(string Name, string Body, bool GtestSkip)> tests)
     {
         var sb = new StringBuilder();
         sb.AppendLine("// Auto-generated by GenTests tool - do not edit manually");
@@ -570,8 +645,11 @@ public class CppTestParser
 
         for (int i = 0; i < tests.Count; i++)
         {
-            var (name, body) = tests[i];
-            sb.AppendLine("    [Fact]");
+            var (name, body, gtestSkip) = tests[i];
+            if (gtestSkip)
+                sb.AppendLine("    [Fact(Skip = \"GTEST_SKIP in upstream\")]");
+            else
+                sb.AppendLine("    [Fact]");
             sb.AppendLine($"    public void {ToCSharpMethodName(name)}()");
             sb.AppendLine("    {");
             // Body already has 4-space indentation, add 4 more

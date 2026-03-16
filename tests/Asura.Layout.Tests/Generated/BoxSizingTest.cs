@@ -1531,6 +1531,43 @@ public class BoxSizingTest
         root.Dispose();
     }
 
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Box_sizing_content_box_flex_basis_row()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.Width = 100;
+        root.Height = 100;
+        root.FlexDirection = FlexDirection.Row;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.FlexBasis = 50;
+        root_child0.Height = 25;
+        root_child0.Internal.Style.SetPadding(Edge.All, StyleLength.Points(5));
+        root_child0.Internal.Style.SetBorder(Edge.All, StyleLength.Points(10));
+        root_child0.BoxSizing = BoxSizing.ContentBox;
+        root.Add(root_child0);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(100f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(80f, root_child0.Layout.Width);
+        Assert.Equal(55f, root_child0.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(100f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(20f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(80f, root_child0.Layout.Width);
+        Assert.Equal(55f, root_child0.Layout.Height);
+        root.Dispose();
+    }
+
     [Fact]
     public void Box_sizing_border_box_flex_basis_row()
     {
@@ -1564,6 +1601,42 @@ public class BoxSizingTest
         Assert.Equal(0f, root_child0.Layout.Top);
         Assert.Equal(50f, root_child0.Layout.Width);
         Assert.Equal(30f, root_child0.Layout.Height);
+        root.Dispose();
+    }
+
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Box_sizing_content_box_flex_basis_column()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.Width = 100;
+        root.Height = 100;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.FlexBasis = 50;
+        root_child0.Height = 25;
+        root_child0.Internal.Style.SetPadding(Edge.All, StyleLength.Points(5));
+        root_child0.Internal.Style.SetBorder(Edge.All, StyleLength.Points(10));
+        root_child0.BoxSizing = BoxSizing.ContentBox;
+        root.Add(root_child0);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(100f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(100f, root_child0.Layout.Width);
+        Assert.Equal(80f, root_child0.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(100f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(100f, root_child0.Layout.Width);
+        Assert.Equal(80f, root_child0.Layout.Height);
         root.Dispose();
     }
 

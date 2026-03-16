@@ -2030,6 +2030,146 @@ public class FlexDirectionTest
         root.Dispose();
     }
 
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Flex_direction_row_reverse_inner_pos_start()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.Height = 100;
+        root.Width = 100;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.Height = 100;
+        root_child0.Width = 100;
+        root_child0.FlexDirection = FlexDirection.RowReverse;
+        root.Add(root_child0);
+        var root_child0_child0 = AsuraNode.Create(config);
+        root_child0_child0.Width = 10;
+        root_child0_child0.Height = 10;
+        root_child0_child0.PositionType = PositionType.Absolute;
+        root_child0_child0.Internal.Style.SetPosition(Edge.Start, StyleLength.Points(10));
+        root_child0.Add(root_child0_child0);
+        var root_child0_child1 = AsuraNode.Create(config);
+        root_child0_child1.Width = 10;
+        root_child0.Add(root_child0_child1);
+        var root_child0_child2 = AsuraNode.Create(config);
+        root_child0_child2.Width = 10;
+        root_child0.Add(root_child0_child2);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(100f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(100f, root_child0.Layout.Width);
+        Assert.Equal(100f, root_child0.Layout.Height);
+        Assert.Equal(10f, root_child0_child0.Layout.Left);
+        Assert.Equal(0f, root_child0_child0.Layout.Top);
+        Assert.Equal(10f, root_child0_child0.Layout.Width);
+        Assert.Equal(10f, root_child0_child0.Layout.Height);
+        Assert.Equal(90f, root_child0_child1.Layout.Left);
+        Assert.Equal(0f, root_child0_child1.Layout.Top);
+        Assert.Equal(10f, root_child0_child1.Layout.Width);
+        Assert.Equal(100f, root_child0_child1.Layout.Height);
+        Assert.Equal(80f, root_child0_child2.Layout.Left);
+        Assert.Equal(0f, root_child0_child2.Layout.Top);
+        Assert.Equal(10f, root_child0_child2.Layout.Width);
+        Assert.Equal(100f, root_child0_child2.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(100f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(100f, root_child0.Layout.Width);
+        Assert.Equal(100f, root_child0.Layout.Height);
+        Assert.Equal(80f, root_child0_child0.Layout.Left);
+        Assert.Equal(0f, root_child0_child0.Layout.Top);
+        Assert.Equal(10f, root_child0_child0.Layout.Width);
+        Assert.Equal(10f, root_child0_child0.Layout.Height);
+        Assert.Equal(0f, root_child0_child1.Layout.Left);
+        Assert.Equal(0f, root_child0_child1.Layout.Top);
+        Assert.Equal(10f, root_child0_child1.Layout.Width);
+        Assert.Equal(100f, root_child0_child1.Layout.Height);
+        Assert.Equal(10f, root_child0_child2.Layout.Left);
+        Assert.Equal(0f, root_child0_child2.Layout.Top);
+        Assert.Equal(10f, root_child0_child2.Layout.Width);
+        Assert.Equal(100f, root_child0_child2.Layout.Height);
+        root.Dispose();
+    }
+
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Flex_direction_row_reverse_inner_pos_end()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.Height = 100;
+        root.Width = 100;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.Height = 100;
+        root_child0.Width = 100;
+        root_child0.FlexDirection = FlexDirection.RowReverse;
+        root.Add(root_child0);
+        var root_child0_child0 = AsuraNode.Create(config);
+        root_child0_child0.Width = 10;
+        root_child0_child0.Height = 10;
+        root_child0_child0.PositionType = PositionType.Absolute;
+        root_child0_child0.Internal.Style.SetPosition(Edge.End, StyleLength.Points(10));
+        root_child0.Add(root_child0_child0);
+        var root_child0_child1 = AsuraNode.Create(config);
+        root_child0_child1.Width = 10;
+        root_child0.Add(root_child0_child1);
+        var root_child0_child2 = AsuraNode.Create(config);
+        root_child0_child2.Width = 10;
+        root_child0.Add(root_child0_child2);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(100f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(100f, root_child0.Layout.Width);
+        Assert.Equal(100f, root_child0.Layout.Height);
+        Assert.Equal(80f, root_child0_child0.Layout.Left);
+        Assert.Equal(0f, root_child0_child0.Layout.Top);
+        Assert.Equal(10f, root_child0_child0.Layout.Width);
+        Assert.Equal(10f, root_child0_child0.Layout.Height);
+        Assert.Equal(90f, root_child0_child1.Layout.Left);
+        Assert.Equal(0f, root_child0_child1.Layout.Top);
+        Assert.Equal(10f, root_child0_child1.Layout.Width);
+        Assert.Equal(100f, root_child0_child1.Layout.Height);
+        Assert.Equal(80f, root_child0_child2.Layout.Left);
+        Assert.Equal(0f, root_child0_child2.Layout.Top);
+        Assert.Equal(10f, root_child0_child2.Layout.Width);
+        Assert.Equal(100f, root_child0_child2.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(100f, root.Layout.Width);
+        Assert.Equal(100f, root.Layout.Height);
+        Assert.Equal(0f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(100f, root_child0.Layout.Width);
+        Assert.Equal(100f, root_child0.Layout.Height);
+        Assert.Equal(10f, root_child0_child0.Layout.Left);
+        Assert.Equal(0f, root_child0_child0.Layout.Top);
+        Assert.Equal(10f, root_child0_child0.Layout.Width);
+        Assert.Equal(10f, root_child0_child0.Layout.Height);
+        Assert.Equal(0f, root_child0_child1.Layout.Left);
+        Assert.Equal(0f, root_child0_child1.Layout.Top);
+        Assert.Equal(10f, root_child0_child1.Layout.Width);
+        Assert.Equal(100f, root_child0_child1.Layout.Height);
+        Assert.Equal(10f, root_child0_child2.Layout.Left);
+        Assert.Equal(0f, root_child0_child2.Layout.Top);
+        Assert.Equal(10f, root_child0_child2.Layout.Width);
+        Assert.Equal(100f, root_child0_child2.Layout.Height);
+        root.Dispose();
+    }
+
     [Fact]
     public void Flex_direction_row_reverse_inner_margin_left()
     {

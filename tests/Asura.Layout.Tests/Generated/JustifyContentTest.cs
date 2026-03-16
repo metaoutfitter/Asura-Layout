@@ -1443,6 +1443,118 @@ public class JustifyContentTest
         root.Dispose();
     }
 
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Justify_content_overflow_row_reverse_space_around()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.Width = 102;
+        root.Height = 102;
+        root.FlexDirection = FlexDirection.RowReverse;
+        root.JustifyContent = Justify.SpaceAround;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.Width = 40;
+        root.Add(root_child0);
+        var root_child1 = AsuraNode.Create(config);
+        root_child1.Width = 40;
+        root.Add(root_child1);
+        var root_child2 = AsuraNode.Create(config);
+        root_child2.Width = 40;
+        root.Add(root_child2);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(102f, root.Layout.Width);
+        Assert.Equal(102f, root.Layout.Height);
+        Assert.Equal(80f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(40f, root_child0.Layout.Width);
+        Assert.Equal(102f, root_child0.Layout.Height);
+        Assert.Equal(40f, root_child1.Layout.Left);
+        Assert.Equal(0f, root_child1.Layout.Top);
+        Assert.Equal(40f, root_child1.Layout.Width);
+        Assert.Equal(102f, root_child1.Layout.Height);
+        Assert.Equal(0f, root_child2.Layout.Left);
+        Assert.Equal(0f, root_child2.Layout.Top);
+        Assert.Equal(40f, root_child2.Layout.Width);
+        Assert.Equal(102f, root_child2.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(102f, root.Layout.Width);
+        Assert.Equal(102f, root.Layout.Height);
+        Assert.Equal(-18f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(40f, root_child0.Layout.Width);
+        Assert.Equal(102f, root_child0.Layout.Height);
+        Assert.Equal(22f, root_child1.Layout.Left);
+        Assert.Equal(0f, root_child1.Layout.Top);
+        Assert.Equal(40f, root_child1.Layout.Width);
+        Assert.Equal(102f, root_child1.Layout.Height);
+        Assert.Equal(62f, root_child2.Layout.Left);
+        Assert.Equal(0f, root_child2.Layout.Top);
+        Assert.Equal(40f, root_child2.Layout.Width);
+        Assert.Equal(102f, root_child2.Layout.Height);
+        root.Dispose();
+    }
+
+    [Fact(Skip = "GTEST_SKIP in upstream")]
+    public void Justify_content_overflow_row_reverse_space_evenly()
+    {
+        using var config = new AsuraConfig();
+        var root = AsuraNode.Create(config);
+        root.PositionType = PositionType.Absolute;
+        root.Width = 102;
+        root.Height = 102;
+        root.FlexDirection = FlexDirection.RowReverse;
+        root.JustifyContent = Justify.SpaceEvenly;
+        var root_child0 = AsuraNode.Create(config);
+        root_child0.Width = 40;
+        root.Add(root_child0);
+        var root_child1 = AsuraNode.Create(config);
+        root_child1.Width = 40;
+        root.Add(root_child1);
+        var root_child2 = AsuraNode.Create(config);
+        root_child2.Width = 40;
+        root.Add(root_child2);
+        root.CalculateLayout();
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(102f, root.Layout.Width);
+        Assert.Equal(102f, root.Layout.Height);
+        Assert.Equal(80f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(40f, root_child0.Layout.Width);
+        Assert.Equal(102f, root_child0.Layout.Height);
+        Assert.Equal(40f, root_child1.Layout.Left);
+        Assert.Equal(0f, root_child1.Layout.Top);
+        Assert.Equal(40f, root_child1.Layout.Width);
+        Assert.Equal(102f, root_child1.Layout.Height);
+        Assert.Equal(0f, root_child2.Layout.Left);
+        Assert.Equal(0f, root_child2.Layout.Top);
+        Assert.Equal(40f, root_child2.Layout.Width);
+        Assert.Equal(102f, root_child2.Layout.Height);
+        root.CalculateLayout(float.NaN, float.NaN, Direction.RTL);
+        Assert.Equal(0f, root.Layout.Left);
+        Assert.Equal(0f, root.Layout.Top);
+        Assert.Equal(102f, root.Layout.Width);
+        Assert.Equal(102f, root.Layout.Height);
+        Assert.Equal(-18f, root_child0.Layout.Left);
+        Assert.Equal(0f, root_child0.Layout.Top);
+        Assert.Equal(40f, root_child0.Layout.Width);
+        Assert.Equal(102f, root_child0.Layout.Height);
+        Assert.Equal(22f, root_child1.Layout.Left);
+        Assert.Equal(0f, root_child1.Layout.Top);
+        Assert.Equal(40f, root_child1.Layout.Width);
+        Assert.Equal(102f, root_child1.Layout.Height);
+        Assert.Equal(62f, root_child2.Layout.Left);
+        Assert.Equal(0f, root_child2.Layout.Top);
+        Assert.Equal(40f, root_child2.Layout.Width);
+        Assert.Equal(102f, root_child2.Layout.Height);
+        root.Dispose();
+    }
+
     [Fact]
     public void Justify_content_overflow_row_space_evenly_auto_margin()
     {

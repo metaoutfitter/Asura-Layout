@@ -24,6 +24,7 @@ Console.WriteLine($"Found {cppFiles.Length} C++ test files in {inputDir}");
 
 int totalTests = 0;
 int totalSkipped = 0;
+int totalGtestSkip = 0;
 int totalFiles = 0;
 
 foreach (var cppFile in cppFiles.OrderBy(f => f))
@@ -42,14 +43,6 @@ foreach (var cppFile in cppFiles.OrderBy(f => f))
         continue;
     }
 
-    // Count tests that have SKIPPED comments (partially translated)
-    int skippedInFile = 0;
-    foreach (var (name, body) in tests)
-    {
-        if (body.Contains("// SKIPPED:"))
-            skippedInFile++;
-    }
-
     // Only emit tests that don't have SKIPPED lines
     var cleanTests = tests.Where(t => !t.Body.Contains("// SKIPPED:")).ToList();
     totalSkipped += tests.Count - cleanTests.Count;
@@ -60,17 +53,24 @@ foreach (var cppFile in cppFiles.OrderBy(f => f))
         continue;
     }
 
+    int gtestSkipCount = cleanTests.Count(t => t.GtestSkip);
+    totalGtestSkip += gtestSkipCount;
+
     var csContent = CppTestParser.GenerateCSharpFile(className, cleanTests);
     var outputFile = Path.Combine(outputDir, className + ".cs");
     File.WriteAllText(outputFile, csContent);
 
     totalTests += cleanTests.Count;
     totalFiles++;
-    Console.WriteLine($"  OK   {fileName} -> {className}.cs ({cleanTests.Count} tests, {tests.Count - cleanTests.Count} skipped)");
+    var skipInfo = tests.Count - cleanTests.Count > 0 ? $", {tests.Count - cleanTests.Count} untranslatable" : "";
+    var gtestInfo = gtestSkipCount > 0 ? $", {gtestSkipCount} GTEST_SKIP" : "";
+    Console.WriteLine($"  OK   {fileName} -> {className}.cs ({cleanTests.Count} tests{skipInfo}{gtestInfo})");
 }
 
 Console.WriteLine();
 Console.WriteLine($"Generated {totalTests} tests in {totalFiles} files");
-Console.WriteLine($"Skipped {totalSkipped} tests with untranslatable patterns");
+Console.WriteLine($"  {totalTests - totalGtestSkip} active, {totalGtestSkip} skipped (GTEST_SKIP in upstream)");
+if (totalSkipped > 0)
+    Console.WriteLine($"  {totalSkipped} tests with untranslatable patterns");
 
 return 0;
