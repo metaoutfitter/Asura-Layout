@@ -57,4 +57,33 @@ internal static class FlexDirectionUtils
 
     public static Dimension Dimension(FlexDirection direction) =>
         IsRow(direction) ? Enums.Dimension.Width : Enums.Dimension.Height;
+
+    public static FlexDirection ResolveCrossDirection(FlexDirection mainAxis, Direction direction)
+    {
+        return IsColumn(mainAxis)
+            ? ResolveDirection(FlexDirection.Row, direction)
+            : FlexDirection.Column;
+    }
+
+    // PhysicalEdge versions of flex start/end edges (used by layout algorithm)
+    public static PhysicalEdge FlexStartPhysicalEdge(FlexDirection direction) => direction switch
+    {
+        FlexDirection.Column => PhysicalEdge.Top,
+        FlexDirection.ColumnReverse => PhysicalEdge.Bottom,
+        FlexDirection.Row => PhysicalEdge.Left,
+        FlexDirection.RowReverse => PhysicalEdge.Right,
+        _ => PhysicalEdge.Top,
+    };
+
+    public static PhysicalEdge FlexEndPhysicalEdge(FlexDirection direction) => direction switch
+    {
+        FlexDirection.Column => PhysicalEdge.Bottom,
+        FlexDirection.ColumnReverse => PhysicalEdge.Top,
+        FlexDirection.Row => PhysicalEdge.Right,
+        FlexDirection.RowReverse => PhysicalEdge.Left,
+        _ => PhysicalEdge.Bottom,
+    };
+
+    public static bool NeedsTrailingPosition(FlexDirection axis) =>
+        axis == FlexDirection.RowReverse || axis == FlexDirection.ColumnReverse;
 }

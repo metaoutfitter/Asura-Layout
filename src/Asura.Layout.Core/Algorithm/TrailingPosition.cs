@@ -1,6 +1,7 @@
 namespace Asura.Layout.Core.Algorithm;
 
 using Asura.Layout.Core.Enums;
+using Asura.Layout.Core.Node;
 
 internal static class TrailingPosition
 {
@@ -22,4 +23,14 @@ internal static class TrailingPosition
         FlexDirection.RowReverse => PhysicalEdge.Right,
         _ => PhysicalEdge.Top,
     };
+
+    public static void SetChildTrailingPosition(Node node, Node child, FlexDirection axis)
+    {
+        var size = child.Layout.GetMeasuredDimension(FlexDirectionUtils.Dimension(axis));
+        child.SetLayoutPosition(
+            node.Layout.GetMeasuredDimension(FlexDirectionUtils.Dimension(axis)) -
+                size -
+                child.Layout.GetPosition(FlexDirectionUtils.FlexStartPhysicalEdge(axis)),
+            FlexDirectionUtils.FlexEndPhysicalEdge(axis));
+    }
 }

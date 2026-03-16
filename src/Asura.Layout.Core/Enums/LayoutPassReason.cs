@@ -4,10 +4,10 @@ internal enum LayoutPassReason
 {
     Initial,
     AbsLayout,
-    StretchChanged,
-    MultilineStretchChanged,
+    Stretch,
+    MultilineStretch,
     FlexLayout,
-    MeasureChanged,
-    AbsLayoutFlexLayout,
+    FlexMeasure,
+    MeasureChild,
     Other
 }

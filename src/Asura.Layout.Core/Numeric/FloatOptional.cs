@@ -31,5 +31,8 @@ internal readonly struct FloatOptional : IEquatable<FloatOptional>
     public static bool operator <=(FloatOptional left, FloatOptional right) =>
         left.IsDefined && right.IsDefined && left._value <= right._value;
 
+    public static FloatOptional operator +(FloatOptional lhs, FloatOptional rhs) =>
+        new(lhs._value + rhs._value);
+
     public static implicit operator FloatOptional(float value) => new(value);
 }

@@ -152,8 +152,8 @@ public class FlexLineTests
 
         var line = FlexLineCalculator.CalculateFlexLine(parent, FlexDirection.Column, float.NaN, 0);
 
-        // 1*100 + 2*50 = 200
-        Assert.Equal(200f, line.Layout.TotalFlexShrinkScaledFactors);
+        // -(1*100) + -(2*50) = -200 (stored as negative, matching Yoga C++ convention)
+        Assert.Equal(-200f, line.Layout.TotalFlexShrinkScaledFactors);
     }
 
     [Fact]

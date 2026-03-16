@@ -278,6 +278,107 @@ internal class Style
         return _pool.GetLength(_gap[(int)Gutter.All]);
     }
 
+    // === Computed float-returning property methods (matching C++ Style) ===
+
+    public float ComputeFlexStartPosition(FlexDirection axis, Direction direction, float axisSize) =>
+        ComputeEdgeValue(_position, FlexDirectionUtils.FlexStartEdge(axis), direction).Resolve(axisSize).UnwrapOr(0f);
+
+    public float ComputeFlexEndPosition(FlexDirection axis, Direction direction, float axisSize) =>
+        ComputeEdgeValue(_position, FlexDirectionUtils.FlexEndEdge(axis), direction).Resolve(axisSize).UnwrapOr(0f);
+
+    public float ComputeInlineStartPosition(FlexDirection axis, Direction direction, float axisSize) =>
+        ComputeEdgeValue(_position, FlexDirectionUtils.InlineStartEdge(axis, direction), direction).Resolve(axisSize).UnwrapOr(0f);
+
+    public float ComputeInlineEndPosition(FlexDirection axis, Direction direction, float axisSize) =>
+        ComputeEdgeValue(_position, FlexDirectionUtils.InlineEndEdge(axis, direction), direction).Resolve(axisSize).UnwrapOr(0f);
+
+    public float ComputeFlexStartMarginFloat(FlexDirection axis, Direction direction, float widthSize) =>
+        ComputeFlexStartMargin(axis, direction).Resolve(widthSize).UnwrapOr(0f);
+
+    public float ComputeInlineStartMarginFloat(FlexDirection axis, Direction direction, float widthSize) =>
+        ComputeInlineStartMargin(axis, direction).Resolve(widthSize).UnwrapOr(0f);
+
+    public float ComputeFlexEndMarginFloat(FlexDirection axis, Direction direction, float widthSize) =>
+        ComputeFlexEndMargin(axis, direction).Resolve(widthSize).UnwrapOr(0f);
+
+    public float ComputeInlineEndMarginFloat(FlexDirection axis, Direction direction, float widthSize) =>
+        ComputeInlineEndMargin(axis, direction).Resolve(widthSize).UnwrapOr(0f);
+
+    public float ComputeFlexStartBorderFloat(FlexDirection axis, Direction direction) =>
+        Comparison.MaxOrDefined(ComputeFlexStartBorder(axis, direction).Resolve(0f).Unwrap(), 0f);
+
+    public float ComputeInlineStartBorderFloat(FlexDirection axis, Direction direction) =>
+        Comparison.MaxOrDefined(ComputeInlineStartBorder(axis, direction).Resolve(0f).Unwrap(), 0f);
+
+    public float ComputeFlexEndBorderFloat(FlexDirection axis, Direction direction) =>
+        Comparison.MaxOrDefined(ComputeFlexEndBorder(axis, direction).Resolve(0f).Unwrap(), 0f);
+
+    public float ComputeInlineEndBorderFloat(FlexDirection axis, Direction direction) =>
+        Comparison.MaxOrDefined(ComputeInlineEndBorder(axis, direction).Resolve(0f).Unwrap(), 0f);
+
+    public float ComputeFlexStartPaddingFloat(FlexDirection axis, Direction direction, float widthSize) =>
+        Comparison.MaxOrDefined(ComputeFlexStartPadding(axis, direction).Resolve(widthSize).Unwrap(), 0f);
+
+    public float ComputeInlineStartPaddingFloat(FlexDirection axis, Direction direction, float widthSize) =>
+        Comparison.MaxOrDefined(ComputeInlineStartPadding(axis, direction).Resolve(widthSize).Unwrap(), 0f);
+
+    public float ComputeFlexEndPaddingFloat(FlexDirection axis, Direction direction, float widthSize) =>
+        Comparison.MaxOrDefined(ComputeFlexEndPadding(axis, direction).Resolve(widthSize).Unwrap(), 0f);
+
+    public float ComputeInlineEndPaddingFloat(FlexDirection axis, Direction direction, float widthSize) =>
+        Comparison.MaxOrDefined(ComputeInlineEndPadding(axis, direction).Resolve(widthSize).Unwrap(), 0f);
+
+    public float ComputeInlineStartPaddingAndBorder(FlexDirection axis, Direction direction, float widthSize) =>
+        ComputeInlineStartPaddingFloat(axis, direction, widthSize) + ComputeInlineStartBorderFloat(axis, direction);
+
+    public float ComputeFlexStartPaddingAndBorder(FlexDirection axis, Direction direction, float widthSize) =>
+        ComputeFlexStartPaddingFloat(axis, direction, widthSize) + ComputeFlexStartBorderFloat(axis, direction);
+
+    public float ComputeInlineEndPaddingAndBorder(FlexDirection axis, Direction direction, float widthSize) =>
+        ComputeInlineEndPaddingFloat(axis, direction, widthSize) + ComputeInlineEndBorderFloat(axis, direction);
+
+    public float ComputeFlexEndPaddingAndBorder(FlexDirection axis, Direction direction, float widthSize) =>
+        ComputeFlexEndPaddingFloat(axis, direction, widthSize) + ComputeFlexEndBorderFloat(axis, direction);
+
+    public float ComputePaddingAndBorderForDimension(Direction direction, Dimension dimension, float widthSize)
+    {
+        var flexDir = dimension == Dimension.Width ? FlexDirection.Row : FlexDirection.Column;
+        return ComputeFlexStartPaddingAndBorder(flexDir, direction, widthSize) +
+               ComputeFlexEndPaddingAndBorder(flexDir, direction, widthSize);
+    }
+
+    public float ComputeMarginForAxis(FlexDirection axis, float widthSize) =>
+        ComputeInlineStartMarginFloat(axis, Direction.LTR, widthSize) +
+        ComputeInlineEndMarginFloat(axis, Direction.LTR, widthSize);
+
+    public float ComputeGapForAxis(FlexDirection axis, float ownerSize)
+    {
+        var gap = FlexDirectionUtils.IsRow(axis) ? ComputeColumnGap() : ComputeRowGap();
+        return Comparison.MaxOrDefined(gap.Resolve(ownerSize).UnwrapOr(float.NaN), 0f);
+    }
+
+    public bool FlexStartMarginIsAuto(FlexDirection axis, Direction direction) =>
+        ComputeEdgeValue(_margin, FlexDirectionUtils.FlexStartEdge(axis), direction).IsAuto;
+
+    public bool FlexEndMarginIsAuto(FlexDirection axis, Direction direction) =>
+        ComputeEdgeValue(_margin, FlexDirectionUtils.FlexEndEdge(axis), direction).IsAuto;
+
+    public FloatOptional ResolvedMinDimension(Direction direction, Dimension axis, float referenceLength, float ownerWidth)
+    {
+        var value = GetMinDimension(axis).Resolve(referenceLength);
+        if (BoxSizing == BoxSizing.BorderBox) return value;
+        var paddingAndBorder = new FloatOptional(ComputePaddingAndBorderForDimension(direction, axis, ownerWidth));
+        return value.IsDefined ? new FloatOptional(value.Unwrap() + (paddingAndBorder.IsDefined ? paddingAndBorder.Unwrap() : 0f)) : value;
+    }
+
+    public FloatOptional ResolvedMaxDimension(Direction direction, Dimension axis, float referenceLength, float ownerWidth)
+    {
+        var value = GetMaxDimension(axis).Resolve(referenceLength);
+        if (BoxSizing == BoxSizing.BorderBox) return value;
+        var paddingAndBorder = new FloatOptional(ComputePaddingAndBorderForDimension(direction, axis, ownerWidth));
+        return value.IsDefined ? new FloatOptional(value.Unwrap() + (paddingAndBorder.IsDefined ? paddingAndBorder.Unwrap() : 0f)) : value;
+    }
+
     // === Auto margin check ===
 
     /// <summary>

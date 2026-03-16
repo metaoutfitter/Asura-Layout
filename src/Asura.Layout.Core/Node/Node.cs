@@ -65,6 +65,7 @@ internal class Node
 
     private int lineIndex_;
     private int contentsChildrenCount_;
+    private StyleSizeLength[] processedDimensions_ = new[] { StyleSizeLength.Undefined(), StyleSizeLength.Undefined() };
 
     // --- Constructor ---
 
@@ -505,14 +506,14 @@ internal class Node
 
     public float DimensionWithMargin(FlexDirection axis, float widthSize)
     {
-        return layout_.GetDimension(FlexDirectionUtils.Dimension(axis)) +
+        return layout_.GetMeasuredDimension(FlexDirectionUtils.Dimension(axis)) +
                GetLeadingMargin(axis, widthSize) +
                GetTrailingMargin(axis, widthSize);
     }
 
     public bool IsLayoutDimensionDefined(FlexDirection axis)
     {
-        float value = layout_.GetDimension(FlexDirectionUtils.Dimension(axis));
+        float value = layout_.GetMeasuredDimension(FlexDirectionUtils.Dimension(axis));
         return !float.IsNaN(value) && value >= 0f;
     }
 
@@ -576,6 +577,117 @@ internal class Node
 
     public void SetLayoutPosition(float value, PhysicalEdge edge) =>
         layout_.SetPosition(edge, value);
+
+    // --- Processed dimensions & definite length ---
+
+    public StyleSizeLength GetProcessedDimension(Dimension dimension) => processedDimensions_[(int)dimension];
+
+    public void ProcessDimensions()
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            var dim = style_.GetDimension((Dimension)i);
+            // Process "stretch" and "fit-content" and "max-content" size keywords
+            // For simplicity in the port, just use the dimension value directly
+            processedDimensions_[i] = dim;
+        }
+    }
+
+    public bool HasDefiniteLength(Dimension dimension, float ownerSize)
+    {
+        var usedValue = GetProcessedDimension(dimension).Resolve(ownerSize);
+        return usedValue.IsDefined && usedValue.Unwrap() >= 0f;
+    }
+
+    public FloatOptional GetResolvedDimension(Direction direction, Dimension dimension, float referenceLength, float ownerWidth)
+    {
+        var value = GetProcessedDimension(dimension).Resolve(referenceLength);
+        if (style_.BoxSizing == BoxSizing.BorderBox)
+            return value;
+
+        var paddingAndBorder = new FloatOptional(
+            style_.ComputePaddingAndBorderForDimension(direction, dimension, ownerWidth));
+        if (value.IsDefined)
+            return new FloatOptional(value.Unwrap() + (paddingAndBorder.IsDefined ? paddingAndBorder.Unwrap() : 0f));
+        return value;
+    }
+
+    public StyleSizeLength ProcessFlexBasis()
+    {
+        var flexBasis = style_.FlexBasis;
+        // If flex basis is auto, use the dimension of the main axis
+        if (flexBasis.IsAuto || flexBasis.IsUndefined)
+        {
+            var flex = style_.Flex;
+            if (flex.IsDefined)
+            {
+                if (flex.Unwrap() > 0f) return StyleSizeLength.Points(0f);
+                if (flex.Unwrap() == 0f) return StyleSizeLength.Percent(0f);
+            }
+            return StyleSizeLength.Auto();
+        }
+        return flexBasis;
+    }
+
+    public FloatOptional ResolveFlexBasis(Direction direction, FlexDirection flexDirection, float referenceLength, float ownerWidth)
+    {
+        var flexBasis = ProcessFlexBasis();
+        if (flexBasis.IsAuto || flexBasis.IsUndefined)
+            return new FloatOptional();
+
+        var value = flexBasis.Resolve(referenceLength);
+        if (value.IsUndefined) return value;
+
+        if (style_.BoxSizing == BoxSizing.BorderBox) return value;
+
+        var dim = FlexDirectionUtils.Dimension(flexDirection);
+        var paddingAndBorder = new FloatOptional(
+            style_.ComputePaddingAndBorderForDimension(direction, dim, ownerWidth));
+        return new FloatOptional(value.Unwrap() + (paddingAndBorder.IsDefined ? paddingAndBorder.Unwrap() : 0f));
+    }
+
+    public void SetPosition(Direction direction, float ownerWidth, float ownerHeight)
+    {
+        /* Leading and trailing positions, margins, and borders are resolved with
+         * the parent dimensions to correctly handle percentage values. */
+        var mainAxis = FlexDirectionUtils.ResolveDirection(style_.FlexDirection, direction);
+        var crossAxis = FlexDirectionUtils.CrossDirection(mainAxis);
+
+        var mainAxisOwnerSize = FlexDirectionUtils.IsRow(mainAxis) ? ownerWidth : ownerHeight;
+        var crossAxisOwnerSize = FlexDirectionUtils.IsRow(crossAxis) ? ownerWidth : ownerHeight;
+
+        var mainAxisLeadingEdge = TrailingPosition.LeadingEdge(mainAxis);
+        var mainAxisTrailingEdge = TrailingPosition.TrailingEdge(mainAxis);
+        var crossAxisLeadingEdge = TrailingPosition.LeadingEdge(crossAxis);
+        var crossAxisTrailingEdge = TrailingPosition.TrailingEdge(crossAxis);
+
+        var mainAxisLeadingMargin = GetLeadingMargin(mainAxis, ownerWidth);
+        var mainAxisTrailingMargin = GetTrailingMargin(mainAxis, ownerWidth);
+        var crossAxisLeadingMargin = GetLeadingMargin(crossAxis, ownerWidth);
+        var crossAxisTrailingMargin = GetTrailingMargin(crossAxis, ownerWidth);
+
+        layout_.SetPosition(mainAxisLeadingEdge,
+            mainAxisLeadingMargin + RelativePosition(mainAxis, direction, mainAxisOwnerSize));
+        layout_.SetPosition(mainAxisTrailingEdge,
+            mainAxisTrailingMargin + RelativePosition(mainAxis, direction, mainAxisOwnerSize));
+        layout_.SetPosition(crossAxisLeadingEdge,
+            crossAxisLeadingMargin + RelativePosition(crossAxis, direction, crossAxisOwnerSize));
+        layout_.SetPosition(crossAxisTrailingEdge,
+            crossAxisTrailingMargin + RelativePosition(crossAxis, direction, crossAxisOwnerSize));
+    }
+
+    public int GetLayoutChildCount()
+    {
+        if (contentsChildrenCount_ == 0) return children_.Count;
+        int count = 0;
+        foreach (var _ in GetLayoutableChildren()) count++;
+        return count;
+    }
+
+    public void SetDirty(bool dirty)
+    {
+        isDirty_ = dirty;
+    }
 
     // --- Reset ---
 
