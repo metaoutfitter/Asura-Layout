@@ -17,6 +17,7 @@ BenchWithConfig("Deep 200 levels", cfg => RunDeep(cfg, 200));
 BenchWithConfig("Chat UI (50 messages)", cfg => RunChat(cfg, 50));
 BenchWithConfig("Chat UI (200 messages)", cfg => RunChat(cfg, 200));
 BenchWithConfig("Relayout (dirty 1 of 100)", cfg => RunRelayout(cfg, 100));
+BenchRelayoutOnly("Relayout-only (dirty 1 of 100)", 100);
 
 void BenchWithConfig(string name, Action<AsuraConfig> action)
 {
