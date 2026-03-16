@@ -217,6 +217,38 @@ Benchmarks on .NET 8, Release build:
 
 Reusing an `AsuraConfig` across create/dispose cycles reduces per-node allocations by ~17% compared to fresh allocation, as nodes are recycled from the internal pool.
 
+### Comparison with Yoga C++ (v3.2.1)
+
+Using Yoga's official benchmark suite (`YGBenchmark.c`), compiled with `clang++ -O2`, run on the same machine:
+
+| Benchmark | Yoga C++ | Asura.Layout C# | Ratio |
+|-----------|----------|-----------------|-------|
+| Stack with flex (10 nodes) | 0.012 ms | 0.093 ms | ~8x |
+| Align stretch (10 nodes) | 0.011 ms | 0.079 ms | ~7x |
+| Nested flex (110 nodes) | 0.218 ms | 0.383 ms | ~1.8x |
+| Huge nested (11,110 nodes) | 13.3 ms | 41.8 ms | ~3x |
+
+**Why the gap exists:**
+
+- **Memory layout** — C++ stores `Node`, `Style`, and `LayoutResults` as one contiguous block in memory. C# uses separate heap-allocated class instances with pointer indirection between them, causing CPU cache misses when traversing node properties.
+- **Allocation overhead** — C++ `YGNodeNew()` is a single `malloc`. C# `AsuraNode.Create()` involves multiple GC-tracked heap objects (Node + Style + LayoutResults + wrapper), each with a 16-byte object header.
+- **Small-tree penalty** — The 8x gap on 10-node trees is dominated by allocation cost, not layout computation. As trees grow larger, the algorithm cost dominates and the gap narrows to ~3x, which is typical for C# vs C++ compute-equivalent ports.
+
+**Why it doesn't matter for games:**
+
+The absolute times are what matter for frame budgets. A 200-message chat UI layouts in 0.5 ms — 3% of a 16 ms frame at 60fps. Incremental relayout (the common case for streaming LLM text) is 0.14 µs with zero allocations. The managed language overhead is invisible at game-relevant workloads.
+
+To reproduce:
+```bash
+# C# benchmark
+dotnet run --project bench -c Release
+
+# C++ benchmark (requires clang++)
+cd yoga-upstream
+clang++ -std=c++20 -O2 -I. -o yogabench.exe benchmark/YGBenchHires.cpp yoga/**/*.cpp yoga/*.cpp
+./yogabench.exe
+```
+
 ## Project Structure
 
 ```

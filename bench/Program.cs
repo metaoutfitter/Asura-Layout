@@ -2,248 +2,163 @@ using System.Diagnostics;
 using Asura.Layout;
 using Asura.Layout.Core.Enums;
 
-Console.WriteLine("=== Asura.Layout Performance Benchmarks ===");
+// Replicate Yoga's official C benchmark (YGBenchmark.c) for apples-to-apples comparison.
+// Each benchmark creates the tree, lays it out, and disposes — matching the C++ version exactly.
+
+const int NUM_REPETITIONS = 1000;
+
+Console.WriteLine("=== Asura.Layout vs Yoga C++ Benchmark ===");
+Console.WriteLine($"    ({NUM_REPETITIONS} repetitions per benchmark)");
 Console.WriteLine();
 
 // Warmup JIT
 {
     using var cfg = new AsuraConfig();
-    for (int w = 0; w < 10; w++) RunFlat(cfg, 100);
-}
-GC.Collect();
-GC.WaitForPendingFinalizers();
-GC.Collect();
-
-Console.WriteLine("--- Throughput (time per layout) ---");
-Console.WriteLine();
-BenchWithConfig("Flat 100 nodes", cfg => RunFlat(cfg, 100));
-BenchWithConfig("Flat 1000 nodes", cfg => RunFlat(cfg, 1000));
-BenchWithConfig("Flat 5000 nodes", cfg => RunFlat(cfg, 5000));
-BenchWithConfig("Deep 50 levels", cfg => RunDeep(cfg, 50));
-BenchWithConfig("Deep 200 levels", cfg => RunDeep(cfg, 200));
-BenchWithConfig("Chat UI (50 msgs)", cfg => RunChat(cfg, 50));
-BenchWithConfig("Chat UI (200 msgs)", cfg => RunChat(cfg, 200));
-BenchRelayout("Relayout (dirty 1/100)", 100);
-
-Console.WriteLine();
-Console.WriteLine("--- GC Pressure (allocations per layout) ---");
-Console.WriteLine();
-BenchAllocs("Flat 100 nodes", cfg => RunFlat(cfg, 100));
-BenchAllocs("Flat 1000 nodes", cfg => RunFlat(cfg, 1000));
-BenchAllocs("Chat UI (50 msgs)", cfg => RunChat(cfg, 50));
-BenchAllocsRelayout("Relayout (dirty 1/100)", 100);
-
-Console.WriteLine();
-Console.WriteLine("--- Object Pool Effectiveness ---");
-Console.WriteLine();
-BenchPooling("Create/dispose 1000x", 1000);
-
-// ===== Benchmark harnesses =====
-
-void BenchWithConfig(string name, Action<AsuraConfig> action)
-{
-    using var config = new AsuraConfig();
-    var sw = Stopwatch.StartNew();
-    int iters = 0;
-    while (sw.ElapsedMilliseconds < 1000) { action(config); iters++; }
-    sw.Stop();
-    var usPerIter = sw.Elapsed.TotalMicroseconds / iters;
-    Console.WriteLine($"  {name,-35} {usPerIter,8:F0} µs  ({iters:N0} ops/sec)");
-}
-
-void BenchRelayout(string name, int count)
-{
-    using var config = new AsuraConfig();
-    var root = AsuraNode.Create(config);
-    root.FlexDirection = FlexDirection.Column;
-    root.Width = 400; root.Height = 800;
-    var children = new AsuraNode[count];
-    for (int i = 0; i < count; i++)
+    for (int w = 0; w < 50; w++)
     {
-        children[i] = AsuraNode.Create(config);
-        children[i].Height = 20;
-        root.Add(children[i]);
-    }
-    root.CalculateLayout();
-
-    var sw = Stopwatch.StartNew();
-    int iters = 0;
-    while (sw.ElapsedMilliseconds < 1000)
-    {
-        children[50].Height = (iters % 2 == 0) ? 40 : 20;
-        root.CalculateLayout();
-        iters++;
-    }
-    sw.Stop();
-    var usPerIter = sw.Elapsed.TotalMicroseconds / iters;
-    Console.WriteLine($"  {name,-35} {usPerIter,8:F2} µs  ({iters:N0} ops/sec)");
-    root.Dispose();
-}
-
-void BenchAllocs(string name, Action<AsuraConfig> action)
-{
-    using var config = new AsuraConfig();
-    // Warm the pool
-    for (int i = 0; i < 5; i++) action(config);
-
-    GC.Collect();
-    GC.WaitForPendingFinalizers();
-    GC.Collect();
-
-    long before = GC.GetAllocatedBytesForCurrentThread();
-    int runs = 100;
-    for (int i = 0; i < runs; i++) action(config);
-    long after = GC.GetAllocatedBytesForCurrentThread();
-
-    long bytesPerRun = (after - before) / runs;
-    Console.WriteLine($"  {name,-35} {bytesPerRun,8:N0} bytes/layout");
-}
-
-void BenchAllocsRelayout(string name, int count)
-{
-    using var config = new AsuraConfig();
-    var root = AsuraNode.Create(config);
-    root.FlexDirection = FlexDirection.Column;
-    root.Width = 400; root.Height = 800;
-    var children = new AsuraNode[count];
-    for (int i = 0; i < count; i++)
-    {
-        children[i] = AsuraNode.Create(config);
-        children[i].Height = 20;
-        root.Add(children[i]);
-    }
-    root.CalculateLayout();
-
-    GC.Collect();
-    GC.WaitForPendingFinalizers();
-    GC.Collect();
-
-    long before = GC.GetAllocatedBytesForCurrentThread();
-    int runs = 1000;
-    for (int i = 0; i < runs; i++)
-    {
-        children[50].Height = (i % 2 == 0) ? 40 : 20;
-        root.CalculateLayout();
-    }
-    long after = GC.GetAllocatedBytesForCurrentThread();
-
-    long bytesPerRun = (after - before) / runs;
-    Console.WriteLine($"  {name,-35} {bytesPerRun,8:N0} bytes/layout");
-    root.Dispose();
-}
-
-void BenchPooling(string name, int iterations)
-{
-    // Without pool reuse (fresh config each time)
-    long freshBytes;
-    {
-        GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < iterations; i++)
+        var r = AsuraNode.Create(cfg);
+        r.Width = 100; r.Height = 100;
+        for (int i = 0; i < 10; i++)
         {
-            using var config = new AsuraConfig();
-            var root = AsuraNode.Create(config);
-            root.Width = 100; root.Height = 100;
-            var child = AsuraNode.Create(config);
-            child.FlexGrow = 1;
-            root.Add(child);
-            root.CalculateLayout();
-            root.Dispose();
+            var c = AsuraNode.Create(cfg);
+            c.SetMeasureFunc((n, w2, wm, h, hm) => new AsuraSize(
+                wm == MeasureMode.Undefined ? 10 : w2,
+                hm == MeasureMode.Undefined ? 10 : h));
+            c.FlexGrow = 1;
+            r.Add(c);
         }
-        freshBytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        r.CalculateLayout();
+        r.Dispose();
+    }
+}
+
+RunBenchmark("Stack with flex", config =>
+{
+    var root = AsuraNode.Create(config);
+    root.Width = 100;
+    root.Height = 100;
+
+    for (int i = 0; i < 10; i++)
+    {
+        var child = AsuraNode.Create(config);
+        child.SetMeasureFunc((n, w, wm, h, hm) => new AsuraSize(
+            wm == MeasureMode.Undefined ? 10 : w,
+            hm == MeasureMode.Undefined ? 10 : h));
+        child.FlexGrow = 1;
+        root.Insert(0, child);
     }
 
-    // With pool reuse (shared config)
-    long pooledBytes;
+    root.CalculateLayout();
+    root.Dispose();
+});
+
+RunBenchmark("Align stretch in undefined axis", config =>
+{
+    var root = AsuraNode.Create(config);
+
+    for (int i = 0; i < 10; i++)
     {
-        using var config = new AsuraConfig();
-        // Warm pool
-        for (int i = 0; i < 5; i++)
+        var child = AsuraNode.Create(config);
+        child.Height = 20;
+        child.SetMeasureFunc((n, w, wm, h, hm) => new AsuraSize(
+            wm == MeasureMode.Undefined ? 10 : w,
+            hm == MeasureMode.Undefined ? 10 : h));
+        root.Insert(0, child);
+    }
+
+    root.CalculateLayout();
+    root.Dispose();
+});
+
+RunBenchmark("Nested flex", config =>
+{
+    var root = AsuraNode.Create(config);
+
+    for (int i = 0; i < 10; i++)
+    {
+        var child = AsuraNode.Create(config);
+        child.FlexGrow = 1;
+        root.Insert(0, child);
+
+        for (int ii = 0; ii < 10; ii++)
         {
-            var r = AsuraNode.Create(config);
-            r.Width = 100; r.Height = 100;
-            var c = AsuraNode.Create(config);
-            c.FlexGrow = 1; r.Add(c);
-            r.CalculateLayout(); r.Dispose();
+            var grandChild = AsuraNode.Create(config);
+            grandChild.SetMeasureFunc((n, w, wm, h, hm) => new AsuraSize(
+                wm == MeasureMode.Undefined ? 10 : w,
+                hm == MeasureMode.Undefined ? 10 : h));
+            grandChild.FlexGrow = 1;
+            child.Insert(0, grandChild);
         }
+    }
 
-        GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < iterations; i++)
+    root.CalculateLayout();
+    root.Dispose();
+});
+
+RunBenchmark("Huge nested layout", config =>
+{
+    var root = AsuraNode.Create(config);
+
+    for (int i = 0; i < 10; i++)
+    {
+        var child = AsuraNode.Create(config);
+        child.FlexGrow = 1;
+        child.Width = 10;
+        child.Height = 10;
+        root.Insert(0, child);
+
+        for (int ii = 0; ii < 10; ii++)
         {
-            var root = AsuraNode.Create(config);
-            root.Width = 100; root.Height = 100;
-            var child = AsuraNode.Create(config);
-            child.FlexGrow = 1;
-            root.Add(child);
-            root.CalculateLayout();
-            root.Dispose();
+            var grandChild = AsuraNode.Create(config);
+            grandChild.FlexDirection = FlexDirection.Row;
+            grandChild.FlexGrow = 1;
+            grandChild.Width = 10;
+            grandChild.Height = 10;
+            child.Insert(0, grandChild);
+
+            for (int iii = 0; iii < 10; iii++)
+            {
+                var ggChild = AsuraNode.Create(config);
+                ggChild.FlexGrow = 1;
+                ggChild.Width = 10;
+                ggChild.Height = 10;
+                grandChild.Insert(0, ggChild);
+
+                for (int iiii = 0; iiii < 10; iiii++)
+                {
+                    var gggChild = AsuraNode.Create(config);
+                    gggChild.FlexDirection = FlexDirection.Row;
+                    gggChild.FlexGrow = 1;
+                    gggChild.Width = 10;
+                    gggChild.Height = 10;
+                    ggChild.Insert(0, gggChild);
+                }
+            }
         }
-        pooledBytes = GC.GetAllocatedBytesForCurrentThread() - before;
     }
-
-    Console.WriteLine($"  Fresh configs:  {freshBytes / iterations,8:N0} bytes/iter");
-    Console.WriteLine($"  Pooled (reuse): {pooledBytes / iterations,8:N0} bytes/iter");
-    Console.WriteLine($"  Reduction:      {(1.0 - (double)pooledBytes / freshBytes) * 100:F1}%");
-}
-
-// ===== Layout builders =====
-
-void RunFlat(AsuraConfig config, int count)
-{
-    var root = AsuraNode.Create(config);
-    root.FlexDirection = FlexDirection.Column;
-    root.Width = 1920; root.Height = 1080;
-    for (int i = 0; i < count; i++)
-    {
-        var c = AsuraNode.Create(config);
-        c.Height = 20; c.FlexShrink = 0;
-        root.Add(c);
-    }
-    root.CalculateLayout();
-    root.Dispose();
-}
-
-void RunDeep(AsuraConfig config, int depth)
-{
-    var root = AsuraNode.Create(config);
-    root.Width = 500; root.Height = 500;
-    var cur = root;
-    for (int i = 0; i < depth; i++)
-    {
-        var c = AsuraNode.Create(config);
-        c.FlexGrow = 1;
-        cur.Add(c);
-        cur = c;
-    }
-    root.CalculateLayout();
-    root.Dispose();
-}
-
-void RunChat(AsuraConfig config, int msgs)
-{
-    var root = AsuraNode.Create(config);
-    root.FlexDirection = FlexDirection.Column;
-    root.Width = 400; root.Height = 800;
-
-    var list = AsuraNode.Create(config);
-    list.FlexGrow = 1; list.FlexDirection = FlexDirection.Column;
-    list.AlignItems = Align.FlexStart;
-    root.Add(list);
-
-    for (int i = 0; i < msgs; i++)
-    {
-        var bubble = AsuraNode.Create(config);
-        bubble.MaxWidth = LayoutValue.Percent(80);
-        int h = 30 + (i % 5) * 10;
-        bubble.SetMeasureFunc((n, w, wm, hh, hm) => new AsuraSize(MathF.Min(w, 250), h));
-        list.Add(bubble);
-    }
-
-    var input = AsuraNode.Create(config);
-    input.Height = 50;
-    root.Add(input);
 
     root.CalculateLayout();
     root.Dispose();
+});
+
+void RunBenchmark(string name, Action<AsuraConfig> action)
+{
+    using var config = new AsuraConfig();
+    var times = new double[NUM_REPETITIONS];
+
+    for (int i = 0; i < NUM_REPETITIONS; i++)
+    {
+        var sw = Stopwatch.StartNew();
+        action(config);
+        sw.Stop();
+        times[i] = sw.Elapsed.TotalMilliseconds;
+    }
+
+    Array.Sort(times);
+    double median = times[NUM_REPETITIONS / 2];
+    double mean = times.Average();
+    double variance = times.Sum(t => Math.Pow(t - mean, 2)) / NUM_REPETITIONS;
+    double stddev = Math.Sqrt(variance);
+
+    Console.WriteLine($"{name + ":",-40} median: {median:F4} ms, stddev: {stddev:F4} ms");
 }
