@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Asura.Layout" />
+    <InternalsVisibleTo Include="Asura.Layout.Tests" />
+    <InternalsVisibleTo Include="Asura.Layout.GameTests" />
+  </ItemGroup>
+</Project>
