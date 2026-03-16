@@ -278,6 +278,13 @@ internal class Style
         return _pool.GetLength(_gap[(int)Gutter.All]);
     }
 
+    // === Auto margin check ===
+
+    /// <summary>
+    /// Returns true if the margin for the given edge resolves to Auto.
+    /// </summary>
+    public bool IsMarginAuto(Edge edge) => GetResolvedMargin(edge).IsAuto;
+
     // === Private edge resolution ===
 
     /// <summary>
