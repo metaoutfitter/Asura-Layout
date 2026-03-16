@@ -57,11 +57,16 @@ internal class Style
     private readonly StyleValueHandle[] _minDimensions = new StyleValueHandle[DimensionCount];
     private readonly StyleValueHandle[] _maxDimensions = new StyleValueHandle[DimensionCount];
 
-    // --- Grid properties ---
-    public List<GridTrackSize> GridTemplateColumns { get; set; } = new();
-    public List<GridTrackSize> GridTemplateRows { get; set; } = new();
-    public List<GridTrackSize> GridAutoColumns { get; set; } = new();
-    public List<GridTrackSize> GridAutoRows { get; set; } = new();
+    // --- Grid properties (lazy-initialized to reduce allocations for non-grid nodes) ---
+    private List<GridTrackSize>? _gridTemplateColumns;
+    private List<GridTrackSize>? _gridTemplateRows;
+    private List<GridTrackSize>? _gridAutoColumns;
+    private List<GridTrackSize>? _gridAutoRows;
+
+    public List<GridTrackSize> GridTemplateColumns { get => _gridTemplateColumns ??= new(); set => _gridTemplateColumns = value; }
+    public List<GridTrackSize> GridTemplateRows { get => _gridTemplateRows ??= new(); set => _gridTemplateRows = value; }
+    public List<GridTrackSize> GridAutoColumns { get => _gridAutoColumns ??= new(); set => _gridAutoColumns = value; }
+    public List<GridTrackSize> GridAutoRows { get => _gridAutoRows ??= new(); set => _gridAutoRows = value; }
     public GridLine GridColumnStart { get; set; } = new();
     public GridLine GridColumnEnd { get; set; } = new();
     public GridLine GridRowStart { get; set; } = new();

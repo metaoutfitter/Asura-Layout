@@ -1,5 +1,7 @@
 namespace Asura.Layout.Core.Node;
 
+using System;
+using System.Runtime.CompilerServices;
 using Asura.Layout.Core.Enums;
 using Asura.Layout.Core.Numeric;
 
@@ -19,7 +21,7 @@ internal class LayoutResults
     public Direction LastOwnerDirection = Direction.Inherit;
 
     public uint NextCachedMeasurementsIndex;
-    public readonly CachedMeasurement[] CachedMeasurements = CreateCachedMeasurements();
+    public CachedMeasurementCache CachedMeasurements = CachedMeasurementCache.Create();
     public CachedMeasurement CachedLayout = new();
 
     public Direction Direction { get; set; } = Direction.Inherit;
@@ -53,14 +55,20 @@ internal class LayoutResults
 
     public float GetPadding(PhysicalEdge edge) => _padding[(int)edge];
     public void SetPadding(PhysicalEdge edge, float value) => _padding[(int)edge] = value;
+}
 
-    private static CachedMeasurement[] CreateCachedMeasurements()
+[InlineArray(8)]
+internal struct CachedMeasurementCache
+{
+    private CachedMeasurement _element;
+
+    public static CachedMeasurementCache Create()
     {
-        var arr = new CachedMeasurement[MaxCachedMeasurements];
-        for (int i = 0; i < MaxCachedMeasurements; i++)
+        var cache = new CachedMeasurementCache();
+        for (int i = 0; i < 8; i++)
         {
-            arr[i] = new CachedMeasurement();
+            cache[i] = new CachedMeasurement();
         }
-        return arr;
+        return cache;
     }
 }

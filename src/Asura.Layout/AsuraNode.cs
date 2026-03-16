@@ -14,7 +14,8 @@ public sealed class AsuraNode : IDisposable
 {
     internal Node Internal { get; }
     private readonly AsuraConfig _config;
-    private readonly List<AsuraNode> _children = new();
+    private List<AsuraNode>? _children;
+    private List<AsuraNode> ChildrenList => _children ??= new();
     private bool _disposed;
     private MeasureFunction _publicMeasureFunc;
     private MeasureFunc _cachedInternalMeasureFunc;
@@ -177,23 +178,23 @@ public sealed class AsuraNode : IDisposable
     public void Add(AsuraNode child)
     {
         Internal.InsertChild(child.Internal, Internal.ChildCount);
-        _children.Add(child);
+        ChildrenList.Add(child);
     }
 
     public void Insert(int index, AsuraNode child)
     {
         Internal.InsertChild(child.Internal, index);
-        _children.Insert(index, child);
+        ChildrenList.Insert(index, child);
     }
 
     public void Remove(AsuraNode child)
     {
         Internal.RemoveChild(child.Internal);
-        _children.Remove(child);
+        _children?.Remove(child);
     }
 
-    public AsuraNode this[int index] => _children[index];
-    public int ChildCount => _children.Count;
+    public AsuraNode this[int index] => _children![index];
+    public int ChildCount => _children?.Count ?? 0;
 
     // === Measure / Callbacks ===
     public void SetMeasureFunc(MeasureFunction func)
@@ -239,9 +240,12 @@ public sealed class AsuraNode : IDisposable
         // Detach children from the internal node first so that
         // Clear() on this node won't touch already-pooled child nodes.
         Internal.RemoveAllChildren();
-        foreach (var child in _children)
-            child.Dispose();
-        _children.Clear();
+        if (_children != null)
+        {
+            foreach (var child in _children)
+                child.Dispose();
+            _children = null;
+        }
         _config.Pool.Return(Internal);
     }
 

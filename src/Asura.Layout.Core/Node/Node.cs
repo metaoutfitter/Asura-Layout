@@ -49,7 +49,8 @@ internal class Node
     // --- Fields ---
     private Style style_;
     private LayoutResults layout_;
-    private readonly List<Node> children_;
+    private List<Node>? children_;
+    private List<Node> Children => children_ ??= new List<Node>();
     private Node? owner_;
     private Config config_;
 
@@ -65,7 +66,8 @@ internal class Node
 
     private int lineIndex_;
     private int contentsChildrenCount_;
-    private StyleSizeLength[] processedDimensions_ = new[] { StyleSizeLength.Undefined(), StyleSizeLength.Undefined() };
+    private StyleSizeLength processedDimensionWidth_ = StyleSizeLength.Undefined();
+    private StyleSizeLength processedDimensionHeight_ = StyleSizeLength.Undefined();
 
     // --- Constructor ---
 
@@ -74,7 +76,6 @@ internal class Node
         config_ = config;
         style_ = new Style();
         layout_ = new LayoutResults();
-        children_ = new List<Node>();
         owner_ = null;
         hasNewLayout_ = true;
         isDirty_ = true;
@@ -112,7 +113,7 @@ internal class Node
     /// Returns the count of direct children plus transitive children visible
     /// through display:contents nodes.
     /// </summary>
-    public int ChildCount => children_.Count;
+    public int ChildCount => (children_?.Count ?? 0);
 
     public bool IsDirty
     {
@@ -157,7 +158,7 @@ internal class Node
     /// Returns the number of direct children (not including transitive contents children).
     /// Used internally by LayoutableChildren enumerator.
     /// </summary>
-    public int GetDirectChildCount() => children_.Count;
+    public int GetDirectChildCount() => children_?.Count ?? 0;
 
     public Node GetChild(int index) => children_[index];
 
@@ -175,7 +176,7 @@ internal class Node
                 "Cannot add child: Nodes with measure functions cannot have children.");
         }
 
-        children_.Insert(index, child);
+        Children.Insert(index, child);
         child.owner_ = this;
 
         // If the child is a display:contents node, count it
@@ -189,6 +190,7 @@ internal class Node
 
     public bool RemoveChild(Node child)
     {
+        if (children_ == null) return false;
         int index = children_.IndexOf(child);
         if (index < 0) return false;
 
@@ -203,7 +205,7 @@ internal class Node
 
     private void RemoveChildAtIndex(int index)
     {
-        var child = children_[index];
+        var child = children_![index];
         children_.RemoveAt(index);
         child.owner_ = null;
 
@@ -217,6 +219,7 @@ internal class Node
 
     public void ReplaceChild(Node oldChild, Node newChild)
     {
+        if (children_ == null) return;
         int index = children_.IndexOf(oldChild);
         if (index < 0) return;
 
@@ -230,7 +233,7 @@ internal class Node
 
     public void ReplaceChild(Node child, int index)
     {
-        var oldChild = children_[index];
+        var oldChild = children_![index];
         oldChild.owner_ = null;
         children_[index] = child;
         child.owner_ = this;
@@ -238,11 +241,14 @@ internal class Node
 
     public void RemoveAllChildren()
     {
-        foreach (var child in children_)
+        if (children_ != null)
         {
-            child.owner_ = null;
+            foreach (var child in children_)
+            {
+                child.owner_ = null;
+            }
+            children_.Clear();
         }
-        children_.Clear();
         contentsChildrenCount_ = 0;
         MarkDirtyAndPropagate();
     }
@@ -250,17 +256,20 @@ internal class Node
     public void SetChildren(List<Node> newChildren)
     {
         // Clear existing
-        foreach (var child in children_)
+        if (children_ != null)
         {
-            child.owner_ = null;
+            foreach (var child in children_)
+            {
+                child.owner_ = null;
+            }
+            children_.Clear();
         }
-        children_.Clear();
         contentsChildrenCount_ = 0;
 
         // Add new
         foreach (var child in newChildren)
         {
-            children_.Add(child);
+            Children.Add(child);
             child.owner_ = this;
 
             if (child.style_.Display == Display.Contents)
@@ -278,7 +287,7 @@ internal class Node
 
     public void SetMeasureFunc(MeasureFunc? func)
     {
-        if (func != null && children_.Count > 0)
+        if (func != null && (children_?.Count ?? 0) > 0)
         {
             throw new InvalidOperationException(
                 "Cannot set measure function: Nodes with children cannot have measure functions.");
@@ -561,7 +570,14 @@ internal class Node
 
     // --- Processed dimensions & definite length ---
 
-    public StyleSizeLength GetProcessedDimension(Dimension dimension) => processedDimensions_[(int)dimension];
+    public StyleSizeLength GetProcessedDimension(Dimension dimension) =>
+        dimension == Dimension.Width ? processedDimensionWidth_ : processedDimensionHeight_;
+
+    private void SetProcessedDimension(Dimension dimension, StyleSizeLength value)
+    {
+        if (dimension == Dimension.Width) processedDimensionWidth_ = value;
+        else processedDimensionHeight_ = value;
+    }
 
     public void ProcessDimensions()
     {
@@ -572,11 +588,11 @@ internal class Node
             var minDim = style_.GetMinDimension(dimension);
             if (maxDim.IsDefined && maxDim.InexactEquals(minDim))
             {
-                processedDimensions_[i] = maxDim;
+                SetProcessedDimension(dimension, maxDim);
             }
             else
             {
-                processedDimensions_[i] = style_.GetDimension(dimension);
+                SetProcessedDimension(dimension, style_.GetDimension(dimension));
             }
         }
     }
@@ -664,7 +680,7 @@ internal class Node
 
     public int GetLayoutChildCount()
     {
-        if (contentsChildrenCount_ == 0) return children_.Count;
+        if (contentsChildrenCount_ == 0) return children_?.Count ?? 0;
         int count = 0;
         foreach (var _ in GetLayoutableChildren()) count++;
         return count;
@@ -698,11 +714,14 @@ internal class Node
     public void Clear()
     {
         // Clear children
-        foreach (var child in children_)
+        if (children_ != null)
         {
-            child.owner_ = null;
+            foreach (var child in children_)
+            {
+                child.owner_ = null;
+            }
+            children_ = null;
         }
-        children_.Clear();
         contentsChildrenCount_ = 0;
 
         // Reset fields

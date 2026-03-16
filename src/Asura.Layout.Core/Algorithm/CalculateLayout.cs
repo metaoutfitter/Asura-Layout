@@ -249,7 +249,7 @@ internal static partial class LayoutAlgorithm
                 }
                 else
                 {
-                    var idx = layout.NextCachedMeasurementsIndex;
+                    var idx = (int)layout.NextCachedMeasurementsIndex;
                     layout.CachedMeasurements[idx].AvailableWidth = availableWidth;
                     layout.CachedMeasurements[idx].AvailableHeight = availableHeight;
                     layout.CachedMeasurements[idx].WidthSizingMode = widthSizingMode;
