@@ -16,8 +16,7 @@ BenchWithConfig("Deep 50 levels", cfg => RunDeep(cfg, 50));
 BenchWithConfig("Deep 200 levels", cfg => RunDeep(cfg, 200));
 BenchWithConfig("Chat UI (50 messages)", cfg => RunChat(cfg, 50));
 BenchWithConfig("Chat UI (200 messages)", cfg => RunChat(cfg, 200));
-BenchWithConfig("Relayout (dirty 1 of 100)", cfg => RunRelayout(cfg, 100));
-BenchRelayoutOnly("Relayout-only (dirty 1 of 100)", 100);
+BenchRelayout("Relayout (dirty 1 of 100)", 100);
 
 void BenchWithConfig(string name, Action<AsuraConfig> action)
 {
@@ -28,6 +27,36 @@ void BenchWithConfig(string name, Action<AsuraConfig> action)
     sw.Stop();
     var usPerIter = sw.Elapsed.TotalMicroseconds / iters;
     Console.WriteLine($"{name,-35} {usPerIter,8:F0} µs/iter  ({iters} iters)");
+}
+
+void BenchRelayout(string name, int count)
+{
+    using var config = new AsuraConfig();
+    var root = AsuraNode.Create(config);
+    root.FlexDirection = FlexDirection.Column;
+    root.Width = 400; root.Height = 800;
+    var children = new AsuraNode[count];
+    for (int i = 0; i < count; i++)
+    {
+        children[i] = AsuraNode.Create(config);
+        children[i].Height = 20;
+        root.Add(children[i]);
+    }
+    root.CalculateLayout();
+
+    // Benchmark ONLY the dirty+relayout part
+    var sw = Stopwatch.StartNew();
+    int iters = 0;
+    while (sw.ElapsedMilliseconds < 1000)
+    {
+        children[50].Height = (iters % 2 == 0) ? 40 : 20;
+        root.CalculateLayout();
+        iters++;
+    }
+    sw.Stop();
+    var usPerIter = sw.Elapsed.TotalMicroseconds / iters;
+    Console.WriteLine($"{name,-35} {usPerIter,8:F0} µs/iter  ({iters} iters)");
+    root.Dispose();
 }
 
 void RunFlat(AsuraConfig config, int count)
@@ -85,57 +114,6 @@ void RunChat(AsuraConfig config, int msgs)
     input.Height = 50;
     root.Add(input);
 
-    root.CalculateLayout();
-    root.Dispose();
-}
-
-void BenchRelayoutOnly(string name, int count)
-{
-    using var config = new AsuraConfig();
-    var root = AsuraNode.Create(config);
-    root.FlexDirection = FlexDirection.Column;
-    root.Width = 400; root.Height = 800;
-    var children = new AsuraNode[count];
-    for (int i = 0; i < count; i++)
-    {
-        children[i] = AsuraNode.Create(config);
-        children[i].Height = 20;
-        root.Add(children[i]);
-    }
-    root.CalculateLayout();
-
-    // Now benchmark ONLY the dirty+relayout part
-    var sw = Stopwatch.StartNew();
-    int iters = 0;
-    while (sw.ElapsedMilliseconds < 1000)
-    {
-        children[50].Height = (iters % 2 == 0) ? 40 : 20;
-        root.CalculateLayout();
-        iters++;
-    }
-    sw.Stop();
-    var usPerIter = sw.Elapsed.TotalMicroseconds / iters;
-    Console.WriteLine($"{name,-35} {usPerIter,8:F0} µs/iter  ({iters} iters)");
-    root.Dispose();
-}
-
-void RunRelayout(AsuraConfig config, int count)
-{
-    var root = AsuraNode.Create(config);
-    root.FlexDirection = FlexDirection.Column;
-    root.Width = 400; root.Height = 800;
-
-    var children = new AsuraNode[count];
-    for (int i = 0; i < count; i++)
-    {
-        children[i] = AsuraNode.Create(config);
-        children[i].Height = 20;
-        root.Add(children[i]);
-    }
-    root.CalculateLayout();
-
-    // Dirty one child and relayout
-    children[50].Height = 40;
     root.CalculateLayout();
     root.Dispose();
 }
