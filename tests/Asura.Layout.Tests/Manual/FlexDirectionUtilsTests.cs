@@ -67,6 +67,6 @@ public class FlexDirectionUtilsTests
     [InlineData(FlexDirection.RowReverse, (int)Dimension.Width)]
     [InlineData(FlexDirection.Column, (int)Dimension.Height)]
     [InlineData(FlexDirection.ColumnReverse, (int)Dimension.Height)]
-    public void GetDimension(FlexDirection dir, int expected) =>
+    internal void GetDimension(FlexDirection dir, int expected) =>
         Assert.Equal((Dimension)expected, FlexDirectionUtils.Dimension(dir));
 }
