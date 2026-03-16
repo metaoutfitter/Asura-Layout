@@ -45,8 +45,10 @@ internal static class FlexLineCalculator
         ref int startIndex,
         int lineCount)
     {
-        var mainAxis = FlexDirectionUtils.ResolveDirection(node.Style.FlexDirection,
-            node.ResolveDirection(ownerDirection));
+        var direction = node.ResolveDirection(ownerDirection);
+        var mainAxis = FlexDirectionUtils.ResolveDirection(node.Style.FlexDirection, direction);
+        bool isNodeFlexWrap = node.Style.FlexWrap != Wrap.NoWrap;
+        float gap = node.Style.ComputeGapForAxis(mainAxis, availableInnerMainDim);
 
         var line = new FlexLine
         {
@@ -57,52 +59,55 @@ internal static class FlexLineCalculator
         };
 
         float sizeConsumed = 0f;
+        float sizeConsumedIncludingMinConstraint = 0f;
         int i = 0;
-        int itemsSeen = 0;
+        Node firstElementInLine = null;
 
         foreach (var child in node.GetLayoutableChildren())
         {
             if (i < startIndex) { i++; continue; }
 
-            // Skip absolute positioned children
-            if (child.Style.PositionType == PositionType.Absolute)
+            // Skip absolute positioned children and display:none
+            if (child.Style.Display == Display.None ||
+                child.Style.PositionType == PositionType.Absolute)
             {
                 i++;
                 continue;
             }
 
-            // Skip display:none children
-            if (child.Style.Display == Display.None)
-            {
-                i++;
-                continue;
-            }
+            if (firstElementInLine == null)
+                firstElementInLine = child;
+
+            // Count auto margins on main axis edges
+            if (child.Style.FlexStartMarginIsAuto(mainAxis, ownerDirection))
+                line.NumberOfAutoMargins++;
+            if (child.Style.FlexEndMarginIsAuto(mainAxis, ownerDirection))
+                line.NumberOfAutoMargins++;
 
             child.LineIndex = lineCount;
 
-            // Calculate child's outer size on main axis (flex basis + margins)
-            var childFlexBasis = child.Layout.ComputedFlexBasis.UnwrapOr(0f);
             var childMainMargin = child.Style.ComputeMarginForAxis(mainAxis, availableInnerWidth);
+            float childLeadingGapMainAxis = (child == firstElementInLine) ? 0f : gap;
 
-            // Add gap between items (not before first)
-            float gap = 0f;
-            if (line.ItemsInFlow.Count > 0)
-            {
-                gap = node.Style.ComputeGapForAxis(mainAxis, availableInnerMainDim);
-            }
-
-            var childOuterSize = childFlexBasis + childMainMargin;
+            float flexBasisWithMinAndMaxConstraints =
+                BoundAxisUtils.BoundAxisWithinMinAndMax(
+                    child, direction, mainAxis,
+                    child.Layout.ComputedFlexBasis,
+                    mainAxisOwnerSize, ownerWidth).UnwrapOr(0f);
 
             // Check for wrap break (only if wrapping and not the first item on the line)
-            if (node.Style.FlexWrap != Wrap.NoWrap &&
-                Comparison.IsDefined(availableInnerMainDim) &&
-                sizeConsumed + childOuterSize + gap > availableInnerMainDim &&
-                line.ItemsInFlow.Count > 0)
+            if (sizeConsumedIncludingMinConstraint + flexBasisWithMinAndMaxConstraints +
+                    childMainMargin + childLeadingGapMainAxis > availableInnerMainDim &&
+                isNodeFlexWrap && line.ItemsInFlow.Count > 0)
             {
                 break;
             }
 
-            sizeConsumed += childOuterSize + gap;
+            sizeConsumedIncludingMinConstraint += flexBasisWithMinAndMaxConstraints +
+                childMainMargin + childLeadingGapMainAxis;
+            sizeConsumed += flexBasisWithMinAndMaxConstraints +
+                childMainMargin + childLeadingGapMainAxis;
+
             line.ItemsInFlow.Add(child);
 
             // Track flex grow/shrink factors
@@ -113,22 +118,31 @@ internal static class FlexLineCalculator
                 layout.TotalFlexGrowFactors += flexGrow;
 
                 var flexShrink = child.ResolveFlexShrink();
-                layout.TotalFlexShrinkScaledFactors += (-flexShrink * childFlexBasis);
+                layout.TotalFlexShrinkScaledFactors += (-flexShrink * child.Layout.ComputedFlexBasis.UnwrapOr(0f));
                 line.Layout = layout;
             }
 
-            // Count auto margins on main axis edges
-            if (child.Style.FlexStartMarginIsAuto(mainAxis, node.Layout.Direction))
-                line.NumberOfAutoMargins++;
-            if (child.Style.FlexEndMarginIsAuto(mainAxis, node.Layout.Direction))
-                line.NumberOfAutoMargins++;
-
             i++;
-            itemsSeen++;
         }
 
         startIndex = i;
         line.SizeConsumed = sizeConsumed;
+
+        // The total flex factor needs to be floored to 1.
+        if (line.Layout.TotalFlexGrowFactors > 0 && line.Layout.TotalFlexGrowFactors < 1)
+        {
+            var layout = line.Layout;
+            layout.TotalFlexGrowFactors = 1;
+            line.Layout = layout;
+        }
+
+        // The total flex shrink factor needs to be floored to 1.
+        if (line.Layout.TotalFlexShrinkScaledFactors > 0 && line.Layout.TotalFlexShrinkScaledFactors < 1)
+        {
+            var layout = line.Layout;
+            layout.TotalFlexShrinkScaledFactors = 1;
+            line.Layout = layout;
+        }
 
         return line;
     }

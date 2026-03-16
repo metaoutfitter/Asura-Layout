@@ -10,6 +10,13 @@ internal static class AlignUtils
         var align = child.Style.AlignSelf;
         if (align == Align.Auto)
             align = parent.Style.AlignItems;
+
+        if (parent.Style.Display == Display.Flex && align == Align.Baseline &&
+            FlexDirectionUtils.IsColumn(parent.Style.FlexDirection))
+        {
+            return Align.FlexStart;
+        }
+
         return align;
     }
 

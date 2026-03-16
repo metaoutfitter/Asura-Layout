@@ -567,10 +567,17 @@ internal class Node
     {
         for (int i = 0; i < 2; i++)
         {
-            var dim = style_.GetDimension((Dimension)i);
-            // Process "stretch" and "fit-content" and "max-content" size keywords
-            // For simplicity in the port, just use the dimension value directly
-            processedDimensions_[i] = dim;
+            var dimension = (Dimension)i;
+            var maxDim = style_.GetMaxDimension(dimension);
+            var minDim = style_.GetMinDimension(dimension);
+            if (maxDim.IsDefined && maxDim.InexactEquals(minDim))
+            {
+                processedDimensions_[i] = maxDim;
+            }
+            else
+            {
+                processedDimensions_[i] = style_.GetDimension(dimension);
+            }
         }
     }
 
