@@ -363,6 +363,36 @@ internal class Style
     public bool FlexEndMarginIsAuto(FlexDirection axis, Direction direction) =>
         ComputeEdgeValue(_margin, FlexDirectionUtils.FlexEndEdge(axis), direction).IsAuto;
 
+    // === Position definition/auto checks (used by AbsoluteLayout) ===
+
+    public bool IsInlineStartPositionDefined(FlexDirection axis, Direction direction) =>
+        ComputeInlineStartPosition(axis, direction).IsDefined;
+
+    public bool IsInlineEndPositionDefined(FlexDirection axis, Direction direction) =>
+        ComputeInlineEndPosition(axis, direction).IsDefined;
+
+    public bool IsInlineStartPositionAuto(FlexDirection axis, Direction direction) =>
+        ComputeInlineStartPosition(axis, direction).IsAuto;
+
+    public bool IsInlineEndPositionAuto(FlexDirection axis, Direction direction) =>
+        ComputeInlineEndPosition(axis, direction).IsAuto;
+
+    public bool IsFlexStartPositionDefined(FlexDirection axis, Direction direction) =>
+        ComputeFlexStartPosition(axis, direction).IsDefined;
+
+    public bool IsFlexEndPositionDefined(FlexDirection axis, Direction direction) =>
+        ComputeFlexEndPosition(axis, direction).IsDefined;
+
+    public bool IsFlexStartPositionAuto(FlexDirection axis, Direction direction) =>
+        ComputeFlexStartPosition(axis, direction).IsAuto;
+
+    public bool IsFlexEndPositionAuto(FlexDirection axis, Direction direction) =>
+        ComputeFlexEndPosition(axis, direction).IsAuto;
+
+    public float ComputeBorderForAxis(FlexDirection axis) =>
+        ComputeInlineStartBorderFloat(axis, Direction.LTR) +
+        ComputeInlineEndBorderFloat(axis, Direction.LTR);
+
     public FloatOptional ResolvedMinDimension(Direction direction, Dimension axis, float referenceLength, float ownerWidth)
     {
         var value = GetMinDimension(axis).Resolve(referenceLength);
@@ -467,14 +497,14 @@ internal class Style
 
     private StyleLength ComputeLeftEdge(StyleValueHandle[] edges, Direction direction)
     {
-        // 1. Specific: Edge.Left
-        if (edges[(int)Edge.Left].IsDefined)
-            return _pool.GetLength(edges[(int)Edge.Left]);
-
-        // 2. Logical: Start (LTR) or End (RTL)
-        var logicalEdge = direction == Direction.RTL ? Edge.End : Edge.Start;
+        // 1. Logical: Start (LTR) or End (RTL)
+        var logicalEdge = direction == Direction.LTR ? Edge.Start : Edge.End;
         if (edges[(int)logicalEdge].IsDefined)
             return _pool.GetLength(edges[(int)logicalEdge]);
+
+        // 2. Physical: Edge.Left
+        if (edges[(int)Edge.Left].IsDefined)
+            return _pool.GetLength(edges[(int)Edge.Left]);
 
         // 3. Axis: Horizontal
         if (edges[(int)Edge.Horizontal].IsDefined)
@@ -506,14 +536,14 @@ internal class Style
 
     private StyleLength ComputeRightEdge(StyleValueHandle[] edges, Direction direction)
     {
-        // 1. Specific: Edge.Right
-        if (edges[(int)Edge.Right].IsDefined)
-            return _pool.GetLength(edges[(int)Edge.Right]);
-
-        // 2. Logical: End (LTR) or Start (RTL)
-        var logicalEdge = direction == Direction.RTL ? Edge.Start : Edge.End;
+        // 1. Logical: End (LTR) or Start (RTL)
+        var logicalEdge = direction == Direction.LTR ? Edge.End : Edge.Start;
         if (edges[(int)logicalEdge].IsDefined)
             return _pool.GetLength(edges[(int)logicalEdge]);
+
+        // 2. Physical: Edge.Right
+        if (edges[(int)Edge.Right].IsDefined)
+            return _pool.GetLength(edges[(int)Edge.Right]);
 
         // 3. Axis: Horizontal
         if (edges[(int)Edge.Horizontal].IsDefined)

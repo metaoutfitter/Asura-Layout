@@ -112,7 +112,7 @@ internal class Node
     /// Returns the count of direct children plus transitive children visible
     /// through display:contents nodes.
     /// </summary>
-    public int ChildCount => children_.Count + contentsChildrenCount_;
+    public int ChildCount => children_.Count;
 
     public bool IsDirty
     {
@@ -178,17 +178,10 @@ internal class Node
         children_.Insert(index, child);
         child.owner_ = this;
 
-        // If the child is a display:contents node, count its layoutable children
+        // If the child is a display:contents node, count it
         if (child.style_.Display == Display.Contents)
         {
-            contentsChildrenCount_ += child.ChildCount;
-            // Also propagate up through contents ancestors
-            var ancestor = owner_;
-            while (ancestor != null && ancestor.style_.Display == Display.Contents)
-            {
-                ancestor.contentsChildrenCount_ += child.ChildCount;
-                ancestor = ancestor.owner_;
-            }
+            contentsChildrenCount_++;
         }
 
         MarkDirtyAndPropagate();
@@ -216,13 +209,7 @@ internal class Node
 
         if (child.style_.Display == Display.Contents)
         {
-            contentsChildrenCount_ -= child.ChildCount;
-            var ancestor = owner_;
-            while (ancestor != null && ancestor.style_.Display == Display.Contents)
-            {
-                ancestor.contentsChildrenCount_ -= child.ChildCount;
-                ancestor = ancestor.owner_;
-            }
+            contentsChildrenCount_--;
         }
 
         MarkDirtyAndPropagate();
@@ -278,7 +265,7 @@ internal class Node
 
             if (child.style_.Display == Display.Contents)
             {
-                contentsChildrenCount_ += child.ChildCount;
+                contentsChildrenCount_++;
             }
         }
 
@@ -528,19 +515,13 @@ internal class Node
             return 0f;
         }
 
-        var leadingPosition = GetLeadingPosition(axis, axisSize);
-        if (leadingPosition.IsDefined)
+        if (style_.IsInlineStartPositionDefined(axis, direction) &&
+            !style_.IsInlineStartPositionAuto(axis, direction))
         {
-            return leadingPosition.Unwrap();
+            return style_.ComputeInlineStartPosition(axis, direction, axisSize);
         }
 
-        var trailingPosition = GetTrailingPosition(axis, axisSize);
-        if (trailingPosition.IsDefined)
-        {
-            return -trailingPosition.Unwrap();
-        }
-
-        return 0f;
+        return -1 * style_.ComputeInlineEndPosition(axis, direction, axisSize);
     }
 
     // --- Layout setters (convenience wrappers for layout_) ---
@@ -648,32 +629,30 @@ internal class Node
 
     public void SetPosition(Direction direction, float ownerWidth, float ownerHeight)
     {
-        /* Leading and trailing positions, margins, and borders are resolved with
-         * the parent dimensions to correctly handle percentage values. */
-        var mainAxis = FlexDirectionUtils.ResolveDirection(style_.FlexDirection, direction);
-        var crossAxis = FlexDirectionUtils.CrossDirection(mainAxis);
+        // Root nodes should be always laid out as LTR, so we don't return negative values
+        Direction directionRespectingRoot = owner_ != null ? direction : Direction.LTR;
+        var mainAxis = FlexDirectionUtils.ResolveDirection(style_.FlexDirection, directionRespectingRoot);
+        var crossAxis = FlexDirectionUtils.ResolveCrossDirection(mainAxis, directionRespectingRoot);
 
         var mainAxisOwnerSize = FlexDirectionUtils.IsRow(mainAxis) ? ownerWidth : ownerHeight;
-        var crossAxisOwnerSize = FlexDirectionUtils.IsRow(crossAxis) ? ownerWidth : ownerHeight;
+        var crossAxisOwnerSize = FlexDirectionUtils.IsRow(mainAxis) ? ownerHeight : ownerWidth;
 
-        var mainAxisLeadingEdge = TrailingPosition.LeadingEdge(mainAxis);
-        var mainAxisTrailingEdge = TrailingPosition.TrailingEdge(mainAxis);
-        var crossAxisLeadingEdge = TrailingPosition.LeadingEdge(crossAxis);
-        var crossAxisTrailingEdge = TrailingPosition.TrailingEdge(crossAxis);
+        float relativePositionMain = RelativePosition(mainAxis, directionRespectingRoot, mainAxisOwnerSize);
+        float relativePositionCross = RelativePosition(crossAxis, directionRespectingRoot, crossAxisOwnerSize);
 
-        var mainAxisLeadingMargin = GetLeadingMargin(mainAxis, ownerWidth);
-        var mainAxisTrailingMargin = GetTrailingMargin(mainAxis, ownerWidth);
-        var crossAxisLeadingMargin = GetLeadingMargin(crossAxis, ownerWidth);
-        var crossAxisTrailingMargin = GetTrailingMargin(crossAxis, ownerWidth);
+        var mainAxisLeadingEdge = FlexDirectionUtils.InlineStartPhysicalEdge(mainAxis, direction);
+        var mainAxisTrailingEdge = FlexDirectionUtils.InlineEndPhysicalEdge(mainAxis, direction);
+        var crossAxisLeadingEdge = FlexDirectionUtils.InlineStartPhysicalEdge(crossAxis, direction);
+        var crossAxisTrailingEdge = FlexDirectionUtils.InlineEndPhysicalEdge(crossAxis, direction);
 
         layout_.SetPosition(mainAxisLeadingEdge,
-            mainAxisLeadingMargin + RelativePosition(mainAxis, direction, mainAxisOwnerSize));
+            style_.ComputeInlineStartMarginFloat(mainAxis, direction, ownerWidth) + relativePositionMain);
         layout_.SetPosition(mainAxisTrailingEdge,
-            mainAxisTrailingMargin + RelativePosition(mainAxis, direction, mainAxisOwnerSize));
+            style_.ComputeInlineEndMarginFloat(mainAxis, direction, ownerWidth) + relativePositionMain);
         layout_.SetPosition(crossAxisLeadingEdge,
-            crossAxisLeadingMargin + RelativePosition(crossAxis, direction, crossAxisOwnerSize));
+            style_.ComputeInlineStartMarginFloat(crossAxis, direction, ownerWidth) + relativePositionCross);
         layout_.SetPosition(crossAxisTrailingEdge,
-            crossAxisTrailingMargin + RelativePosition(crossAxis, direction, crossAxisOwnerSize));
+            style_.ComputeInlineEndMarginFloat(crossAxis, direction, ownerWidth) + relativePositionCross);
     }
 
     public int GetLayoutChildCount()

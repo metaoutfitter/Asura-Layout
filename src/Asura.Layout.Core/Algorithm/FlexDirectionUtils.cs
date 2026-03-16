@@ -86,4 +86,19 @@ internal static class FlexDirectionUtils
 
     public static bool NeedsTrailingPosition(FlexDirection axis) =>
         axis == FlexDirection.RowReverse || axis == FlexDirection.ColumnReverse;
+
+    // PhysicalEdge versions of inline start/end edges (direction-aware physical edges)
+    public static PhysicalEdge InlineStartPhysicalEdge(FlexDirection flexDirection, Direction direction)
+    {
+        if (IsRow(flexDirection))
+            return direction == Direction.RTL ? PhysicalEdge.Right : PhysicalEdge.Left;
+        return PhysicalEdge.Top;
+    }
+
+    public static PhysicalEdge InlineEndPhysicalEdge(FlexDirection flexDirection, Direction direction)
+    {
+        if (IsRow(flexDirection))
+            return direction == Direction.RTL ? PhysicalEdge.Left : PhysicalEdge.Right;
+        return PhysicalEdge.Bottom;
+    }
 }

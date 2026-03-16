@@ -20,8 +20,8 @@ internal static class AlignUtils
     public static Justify FallbackAlignment(Justify justify) => justify switch
     {
         Justify.SpaceBetween => Justify.FlexStart,
-        Justify.SpaceAround => Justify.Center,
-        Justify.SpaceEvenly => Justify.Center,
+        Justify.SpaceAround => Justify.FlexStart,
+        Justify.SpaceEvenly => Justify.FlexStart,
         Justify.Stretch => Justify.FlexStart,
         _ => justify,
     };
@@ -29,8 +29,8 @@ internal static class AlignUtils
     public static Align FallbackAlignment(Align align) => align switch
     {
         Align.SpaceBetween => Align.FlexStart,
-        Align.SpaceAround => Align.Center,
-        Align.SpaceEvenly => Align.Center,
+        Align.SpaceAround => Align.FlexStart,
+        Align.SpaceEvenly => Align.FlexStart,
         Align.Stretch => Align.FlexStart,
         _ => align,
     };

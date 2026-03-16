@@ -7,271 +7,452 @@ using Asura.Layout.Core.Numeric;
 internal static class AbsoluteLayoutAlgorithm
 {
     /// <summary>
-    /// Sets the position of an absolute child on the flex-start edge.
+    /// Given an offset to an edge, returns the offset to the opposite edge on the
+    /// same axis. This assumes that the width/height of both nodes is determined at
+    /// this point.
     /// </summary>
-    private static void SetFlexStartLayoutPosition(
-        Node child, FlexDirection axis, float containingBlockSize, Direction direction, float position)
+    private static float GetPositionOfOppositeEdge(
+        float position, FlexDirection axis, Node containingNode, Node node)
     {
-        var edge = TrailingPosition.LeadingEdge(
-            FlexDirectionUtils.ResolveDirection(axis, direction));
-        child.Layout.SetPosition(edge, position);
+        return containingNode.Layout.GetMeasuredDimension(FlexDirectionUtils.Dimension(axis)) -
+            node.Layout.GetMeasuredDimension(FlexDirectionUtils.Dimension(axis)) -
+            position;
     }
 
     /// <summary>
-    /// Sets the position on the flex-end edge.
+    /// Sets the position of an absolute child on the flex-start edge.
+    /// Matches C++ setFlexStartLayoutPosition.
+    /// </summary>
+    private static void SetFlexStartLayoutPosition(
+        Node parent, Node child, Direction direction,
+        FlexDirection axis, float containingBlockWidth)
+    {
+        float position = child.Style.ComputeFlexStartMarginFloat(axis, direction, containingBlockWidth) +
+            parent.Layout.GetBorder(FlexDirectionUtils.FlexStartPhysicalEdge(axis));
+
+        // Absolute positioned items are positioned relative to the padding edge
+        if (!child.HasErrata(Errata.AbsolutePositionWithoutInsetsExcludesPadding))
+        {
+            position += parent.Layout.GetPadding(FlexDirectionUtils.FlexStartPhysicalEdge(axis));
+        }
+
+        child.SetLayoutPosition(position, FlexDirectionUtils.FlexStartPhysicalEdge(axis));
+    }
+
+    /// <summary>
+    /// Sets the position on the flex-end edge, converting to flex-start position.
+    /// Matches C++ setFlexEndLayoutPosition.
     /// </summary>
     private static void SetFlexEndLayoutPosition(
-        Node child, FlexDirection axis, float containingBlockSize, Direction direction, float position)
+        Node parent, Node child, Direction direction,
+        FlexDirection axis, float containingBlockWidth)
     {
-        var edge = TrailingPosition.TrailingEdge(
-            FlexDirectionUtils.ResolveDirection(axis, direction));
-        child.Layout.SetPosition(edge, position);
+        float flexEndPosition = parent.Layout.GetBorder(FlexDirectionUtils.FlexEndPhysicalEdge(axis)) +
+            child.Style.ComputeFlexEndMarginFloat(axis, direction, containingBlockWidth);
+
+        if (!child.HasErrata(Errata.AbsolutePositionWithoutInsetsExcludesPadding))
+        {
+            flexEndPosition += parent.Layout.GetPadding(FlexDirectionUtils.FlexEndPhysicalEdge(axis));
+        }
+
+        child.SetLayoutPosition(
+            GetPositionOfOppositeEdge(flexEndPosition, axis, parent, child),
+            FlexDirectionUtils.FlexStartPhysicalEdge(axis));
     }
 
     /// <summary>
     /// Centers the child on the given axis.
+    /// Matches C++ setCenterLayoutPosition.
     /// </summary>
     private static void SetCenterLayoutPosition(
-        Node child, FlexDirection axis, float containingBlockSize, Direction direction)
+        Node parent, Node child, Direction direction,
+        FlexDirection axis, float containingBlockWidth)
     {
-        var childSize = child.Layout.GetDimension(FlexDirectionUtils.Dimension(axis));
-        var position = (containingBlockSize - childSize) / 2f;
-        SetFlexStartLayoutPosition(child, axis, containingBlockSize, direction, position);
+        float parentContentBoxSize =
+            parent.Layout.GetMeasuredDimension(FlexDirectionUtils.Dimension(axis)) -
+            parent.Layout.GetBorder(FlexDirectionUtils.FlexStartPhysicalEdge(axis)) -
+            parent.Layout.GetBorder(FlexDirectionUtils.FlexEndPhysicalEdge(axis));
+
+        if (!child.HasErrata(Errata.AbsolutePositionWithoutInsetsExcludesPadding))
+        {
+            parentContentBoxSize -= parent.Layout.GetPadding(FlexDirectionUtils.FlexStartPhysicalEdge(axis));
+            parentContentBoxSize -= parent.Layout.GetPadding(FlexDirectionUtils.FlexEndPhysicalEdge(axis));
+        }
+
+        float childOuterSize =
+            child.Layout.GetMeasuredDimension(FlexDirectionUtils.Dimension(axis)) +
+            child.Style.ComputeMarginForAxis(axis, containingBlockWidth);
+
+        float position = (parentContentBoxSize - childOuterSize) / 2.0f +
+            parent.Layout.GetBorder(FlexDirectionUtils.FlexStartPhysicalEdge(axis)) +
+            child.Style.ComputeFlexStartMarginFloat(axis, direction, containingBlockWidth);
+
+        if (!child.HasErrata(Errata.AbsolutePositionWithoutInsetsExcludesPadding))
+        {
+            position += parent.Layout.GetPadding(FlexDirectionUtils.FlexStartPhysicalEdge(axis));
+        }
+
+        child.SetLayoutPosition(position, FlexDirectionUtils.FlexStartPhysicalEdge(axis));
     }
 
     /// <summary>
     /// Justify an absolute child on the main axis based on justify-content.
+    /// Matches C++ justifyAbsoluteChild.
     /// </summary>
     private static void JustifyAbsoluteChild(
-        Node parent, Node child, FlexDirection mainAxis, Direction direction,
-        float containingBlockWidth)
+        Node parent, Node child, Direction direction,
+        FlexDirection mainAxis, float containingBlockWidth)
     {
         var justify = parent.Style.JustifyContent;
         switch (justify)
         {
-            case Justify.FlexStart:
             case Justify.Start:
-                SetFlexStartLayoutPosition(child, mainAxis, containingBlockWidth, direction,
-                    parent.GetLeadingBorder(mainAxis) + child.GetLeadingMargin(mainAxis, containingBlockWidth));
+            case Justify.Auto:
+            case Justify.Stretch:
+            case Justify.FlexStart:
+            case Justify.SpaceBetween:
+                SetFlexStartLayoutPosition(parent, child, direction, mainAxis, containingBlockWidth);
                 break;
-            case Justify.FlexEnd:
             case Justify.End:
-                SetFlexEndLayoutPosition(child, mainAxis, containingBlockWidth, direction,
-                    parent.GetTrailingBorder(mainAxis) + child.GetTrailingMargin(mainAxis, containingBlockWidth));
+            case Justify.FlexEnd:
+                SetFlexEndLayoutPosition(parent, child, direction, mainAxis, containingBlockWidth);
                 break;
             case Justify.Center:
-                SetCenterLayoutPosition(child, mainAxis, containingBlockWidth, direction);
+            case Justify.SpaceAround:
+            case Justify.SpaceEvenly:
+                SetCenterLayoutPosition(parent, child, direction, mainAxis, containingBlockWidth);
                 break;
             default:
-                SetFlexStartLayoutPosition(child, mainAxis, containingBlockWidth, direction,
-                    parent.GetLeadingBorder(mainAxis) + child.GetLeadingMargin(mainAxis, containingBlockWidth));
+                SetFlexStartLayoutPosition(parent, child, direction, mainAxis, containingBlockWidth);
                 break;
         }
     }
 
     /// <summary>
     /// Align an absolute child on the cross axis.
+    /// Matches C++ alignAbsoluteChild.
     /// </summary>
     private static void AlignAbsoluteChild(
-        Node parent, Node child, FlexDirection crossAxis, Direction direction,
-        float containingBlockWidth)
+        Node parent, Node child, Direction direction,
+        FlexDirection crossAxis, float containingBlockWidth)
     {
-        var align = AlignUtils.ResolveChildAlignment(parent, child);
-        switch (align)
+        var itemAlign = AlignUtils.ResolveChildAlignment(parent, child);
+        var parentWrap = parent.Style.FlexWrap;
+        if (parentWrap == Wrap.WrapReverse)
         {
-            case Align.FlexStart:
+            if (itemAlign == Align.FlexEnd)
+                itemAlign = Align.FlexStart;
+            else if (itemAlign != Align.Center)
+                itemAlign = Align.FlexEnd;
+        }
+
+        switch (itemAlign)
+        {
             case Align.Start:
-                SetFlexStartLayoutPosition(child, crossAxis, containingBlockWidth, direction,
-                    parent.GetLeadingBorder(crossAxis) + child.GetLeadingMargin(crossAxis, containingBlockWidth));
+            case Align.Auto:
+            case Align.FlexStart:
+            case Align.Baseline:
+            case Align.SpaceAround:
+            case Align.SpaceBetween:
+            case Align.Stretch:
+            case Align.SpaceEvenly:
+                SetFlexStartLayoutPosition(parent, child, direction, crossAxis, containingBlockWidth);
                 break;
-            case Align.FlexEnd:
             case Align.End:
-                SetFlexEndLayoutPosition(child, crossAxis, containingBlockWidth, direction,
-                    parent.GetTrailingBorder(crossAxis) + child.GetTrailingMargin(crossAxis, containingBlockWidth));
+            case Align.FlexEnd:
+                SetFlexEndLayoutPosition(parent, child, direction, crossAxis, containingBlockWidth);
                 break;
             case Align.Center:
-                SetCenterLayoutPosition(child, crossAxis, containingBlockWidth, direction);
-                break;
-            case Align.Stretch:
-                SetFlexStartLayoutPosition(child, crossAxis, containingBlockWidth, direction,
-                    parent.GetLeadingBorder(crossAxis) + child.GetLeadingMargin(crossAxis, containingBlockWidth));
+                SetCenterLayoutPosition(parent, child, direction, crossAxis, containingBlockWidth);
                 break;
             default:
-                SetFlexStartLayoutPosition(child, crossAxis, containingBlockWidth, direction,
-                    parent.GetLeadingBorder(crossAxis) + child.GetLeadingMargin(crossAxis, containingBlockWidth));
+                SetFlexStartLayoutPosition(parent, child, direction, crossAxis, containingBlockWidth);
                 break;
         }
     }
 
     /// <summary>
     /// Position an absolute child on a single axis based on insets.
+    /// Matches C++ positionAbsoluteChild. Uses inline-start/inline-end positions.
     /// </summary>
     private static void PositionAbsoluteChild(
         Node containingNode, Node parent, Node child,
-        FlexDirection axis, bool isMainAxis,
-        float containingBlockSize, float containingBlockInnerSize,
-        Direction direction)
+        Direction direction, FlexDirection axis, bool isMainAxis,
+        float containingBlockWidth, float containingBlockHeight)
     {
-        var leadingPosition = child.GetLeadingPosition(axis, containingBlockSize);
-        var trailingPosition = child.GetTrailingPosition(axis, containingBlockSize);
-        var isLeadingDefined = leadingPosition.IsDefined;
-        var isTrailingDefined = trailingPosition.IsDefined;
+        bool isAxisRow = FlexDirectionUtils.IsRow(axis);
+        float containingBlockSize = isAxisRow ? containingBlockWidth : containingBlockHeight;
 
-        if (isLeadingDefined)
+        if (child.Style.IsInlineStartPositionDefined(axis, direction) &&
+            !child.Style.IsInlineStartPositionAuto(axis, direction))
         {
-            // Position from leading edge
-            SetFlexStartLayoutPosition(child, axis, containingBlockSize, direction,
-                leadingPosition.Unwrap() +
-                containingNode.GetLeadingBorder(axis) +
-                child.GetLeadingMargin(axis, containingBlockSize));
+            float positionRelativeToInlineStart =
+                child.Style.ComputeInlineStartPosition(axis, direction, containingBlockSize) +
+                containingNode.Style.ComputeInlineStartBorderFloat(axis, direction) +
+                child.Style.ComputeInlineStartMarginFloat(axis, direction, containingBlockSize);
+
+            float positionRelativeToFlexStart =
+                FlexDirectionUtils.InlineStartEdge(axis, direction) != FlexDirectionUtils.FlexStartEdge(axis)
+                ? GetPositionOfOppositeEdge(positionRelativeToInlineStart, axis, containingNode, child)
+                : positionRelativeToInlineStart;
+
+            child.SetLayoutPosition(positionRelativeToFlexStart, FlexDirectionUtils.FlexStartPhysicalEdge(axis));
         }
-        else if (isTrailingDefined)
+        else if (child.Style.IsInlineEndPositionDefined(axis, direction) &&
+                 !child.Style.IsInlineEndPositionAuto(axis, direction))
         {
-            // Position from trailing edge
-            var childSize = child.Layout.GetDimension(FlexDirectionUtils.Dimension(axis));
-            SetFlexStartLayoutPosition(child, axis, containingBlockSize, direction,
-                containingBlockSize -
-                trailingPosition.Unwrap() -
-                containingNode.GetTrailingBorder(axis) -
-                child.GetTrailingMargin(axis, containingBlockSize) -
-                childSize);
+            float positionRelativeToInlineStart =
+                containingNode.Layout.GetMeasuredDimension(FlexDirectionUtils.Dimension(axis)) -
+                child.Layout.GetMeasuredDimension(FlexDirectionUtils.Dimension(axis)) -
+                containingNode.Style.ComputeInlineEndBorderFloat(axis, direction) -
+                child.Style.ComputeInlineEndMarginFloat(axis, direction, containingBlockSize) -
+                child.Style.ComputeInlineEndPosition(axis, direction, containingBlockSize);
+
+            float positionRelativeToFlexStart =
+                FlexDirectionUtils.InlineStartEdge(axis, direction) != FlexDirectionUtils.FlexStartEdge(axis)
+                ? GetPositionOfOppositeEdge(positionRelativeToInlineStart, axis, containingNode, child)
+                : positionRelativeToInlineStart;
+
+            child.SetLayoutPosition(positionRelativeToFlexStart, FlexDirectionUtils.FlexStartPhysicalEdge(axis));
         }
         else
         {
-            // No insets defined — use justify/align
             if (isMainAxis)
-                JustifyAbsoluteChild(parent, child, axis, direction, containingBlockSize);
+                JustifyAbsoluteChild(parent, child, direction, axis, containingBlockWidth);
             else
-                AlignAbsoluteChild(parent, child, axis, direction, containingBlockSize);
+                AlignAbsoluteChild(parent, child, direction, axis, containingBlockWidth);
         }
     }
 
     /// <summary>
     /// Layout a single absolute child (resolve dimensions + position).
+    /// Matches C++ layoutAbsoluteChild.
     /// </summary>
     public static void LayoutAbsoluteChild(
         Node containingNode, Node parent, Node child,
         float containingBlockWidth, float containingBlockHeight,
         SizingMode widthSizingMode, Direction direction,
-        uint generationCount, uint depth, uint totalNodeCount)
+        ref LayoutData layoutMarkerData,
+        uint depth, uint generationCount)
     {
         var mainAxis = FlexDirectionUtils.ResolveDirection(parent.Style.FlexDirection, direction);
-        var crossAxis = FlexDirectionUtils.CrossDirection(mainAxis);
+        var crossAxis = FlexDirectionUtils.ResolveCrossDirection(mainAxis, direction);
+        bool isMainAxisRow = FlexDirectionUtils.IsRow(mainAxis);
 
-        // Determine child's width/height based on insets + dimensions
-        var childWidth = ResolveAbsoluteChildDimension(child, containingBlockWidth, containingBlockHeight, Dimension.Width);
-        var childHeight = ResolveAbsoluteChildDimension(child, containingBlockWidth, containingBlockHeight, Dimension.Height);
+        float childWidth = float.NaN;
+        float childHeight = float.NaN;
+        SizingMode childWidthSizingMode = SizingMode.MaxContent;
+        SizingMode childHeightSizingMode = SizingMode.MaxContent;
 
-        // If both insets are defined and dimension is not set, compute dimension from insets
-        if (childWidth.IsUndefined &&
-            child.GetLeadingPosition(FlexDirection.Row, containingBlockWidth).IsDefined &&
-            child.GetTrailingPosition(FlexDirection.Row, containingBlockWidth).IsDefined)
+        float marginRow = child.Style.ComputeMarginForAxis(FlexDirection.Row, containingBlockWidth);
+        float marginColumn = child.Style.ComputeMarginForAxis(FlexDirection.Column, containingBlockWidth);
+
+        if (child.HasDefiniteLength(Dimension.Width, containingBlockWidth))
         {
-            var leadingPos = child.GetLeadingPosition(FlexDirection.Row, containingBlockWidth).Unwrap();
-            var trailingPos = child.GetTrailingPosition(FlexDirection.Row, containingBlockWidth).Unwrap();
-            var leadingMargin = child.GetLeadingMargin(FlexDirection.Row, containingBlockWidth);
-            var trailingMargin = child.GetTrailingMargin(FlexDirection.Row, containingBlockWidth);
-            childWidth = new FloatOptional(
-                containingBlockWidth - leadingPos - trailingPos -
-                leadingMargin - trailingMargin -
-                containingNode.GetLeadingBorder(FlexDirection.Row) -
-                containingNode.GetTrailingBorder(FlexDirection.Row));
+            childWidth = child.GetResolvedDimension(direction, Dimension.Width,
+                containingBlockWidth, containingBlockWidth).UnwrapOr(float.NaN) + marginRow;
+        }
+        else
+        {
+            // Compute width from insets if both are defined
+            if (child.Style.IsFlexStartPositionDefined(FlexDirection.Row, direction) &&
+                child.Style.IsFlexEndPositionDefined(FlexDirection.Row, direction) &&
+                !child.Style.IsFlexStartPositionAuto(FlexDirection.Row, direction) &&
+                !child.Style.IsFlexEndPositionAuto(FlexDirection.Row, direction))
+            {
+                childWidth =
+                    containingNode.Layout.GetMeasuredDimension(Dimension.Width) -
+                    (containingNode.Style.ComputeFlexStartBorderFloat(FlexDirection.Row, direction) +
+                     containingNode.Style.ComputeFlexEndBorderFloat(FlexDirection.Row, direction)) -
+                    (child.Style.ComputeFlexStartPosition(FlexDirection.Row, direction, containingBlockWidth) +
+                     child.Style.ComputeFlexEndPosition(FlexDirection.Row, direction, containingBlockWidth));
+                childWidth = BoundAxisUtils.BoundAxis(child, FlexDirection.Row, direction,
+                    childWidth, containingBlockWidth, containingBlockWidth);
+            }
         }
 
-        if (childHeight.IsUndefined &&
-            child.GetLeadingPosition(FlexDirection.Column, containingBlockHeight).IsDefined &&
-            child.GetTrailingPosition(FlexDirection.Column, containingBlockHeight).IsDefined)
+        if (child.HasDefiniteLength(Dimension.Height, containingBlockHeight))
         {
-            var leadingPos = child.GetLeadingPosition(FlexDirection.Column, containingBlockHeight).Unwrap();
-            var trailingPos = child.GetTrailingPosition(FlexDirection.Column, containingBlockHeight).Unwrap();
-            var leadingMargin = child.GetLeadingMargin(FlexDirection.Column, containingBlockHeight);
-            var trailingMargin = child.GetTrailingMargin(FlexDirection.Column, containingBlockHeight);
-            childHeight = new FloatOptional(
-                containingBlockHeight - leadingPos - trailingPos -
-                leadingMargin - trailingMargin -
-                containingNode.GetLeadingBorder(FlexDirection.Column) -
-                containingNode.GetTrailingBorder(FlexDirection.Column));
+            childHeight = child.GetResolvedDimension(direction, Dimension.Height,
+                containingBlockHeight, containingBlockWidth).UnwrapOr(float.NaN) + marginColumn;
+        }
+        else
+        {
+            // Compute height from insets if both are defined
+            if (child.Style.IsFlexStartPositionDefined(FlexDirection.Column, direction) &&
+                child.Style.IsFlexEndPositionDefined(FlexDirection.Column, direction) &&
+                !child.Style.IsFlexStartPositionAuto(FlexDirection.Column, direction) &&
+                !child.Style.IsFlexEndPositionAuto(FlexDirection.Column, direction))
+            {
+                childHeight =
+                    containingNode.Layout.GetMeasuredDimension(Dimension.Height) -
+                    (containingNode.Style.ComputeFlexStartBorderFloat(FlexDirection.Column, direction) +
+                     containingNode.Style.ComputeFlexEndBorderFloat(FlexDirection.Column, direction)) -
+                    (child.Style.ComputeFlexStartPosition(FlexDirection.Column, direction, containingBlockHeight) +
+                     child.Style.ComputeFlexEndPosition(FlexDirection.Column, direction, containingBlockHeight));
+                childHeight = BoundAxisUtils.BoundAxis(child, FlexDirection.Column, direction,
+                    childHeight, containingBlockHeight, containingBlockWidth);
+            }
         }
 
-        // Set resolved dimensions (measure will be called from CalculateLayout later)
-        if (childWidth.IsDefined)
+        // Aspect ratio
+        var childStyle = child.Style;
+        if (Comparison.IsUndefined(childWidth) != Comparison.IsUndefined(childHeight))
         {
-            child.Layout.SetDimension(Dimension.Width,
-                BoundAxisUtils.BoundAxis(child, FlexDirection.Row,
-                    childWidth.Unwrap(), containingBlockWidth, containingBlockWidth));
+            if (childStyle.AspectRatio.IsDefined)
+            {
+                if (Comparison.IsUndefined(childWidth))
+                {
+                    childWidth = marginRow +
+                        (childHeight - marginColumn) * childStyle.AspectRatio.Unwrap();
+                }
+                else if (Comparison.IsUndefined(childHeight))
+                {
+                    childHeight = marginColumn +
+                        (childWidth - marginRow) / childStyle.AspectRatio.Unwrap();
+                }
+            }
         }
 
-        if (childHeight.IsDefined)
+        // If still missing one or both dimensions, measure the content
+        if (Comparison.IsUndefined(childWidth) || Comparison.IsUndefined(childHeight))
         {
-            child.Layout.SetDimension(Dimension.Height,
-                BoundAxisUtils.BoundAxis(child, FlexDirection.Column,
-                    childHeight.Unwrap(), containingBlockHeight, containingBlockWidth));
+            childWidthSizingMode = Comparison.IsUndefined(childWidth)
+                ? SizingMode.MaxContent : SizingMode.StretchFit;
+            childHeightSizingMode = Comparison.IsUndefined(childHeight)
+                ? SizingMode.MaxContent : SizingMode.StretchFit;
+
+            if (!isMainAxisRow && Comparison.IsUndefined(childWidth) &&
+                widthSizingMode != SizingMode.MaxContent &&
+                Comparison.IsDefined(containingBlockWidth) && containingBlockWidth > 0)
+            {
+                childWidth = containingBlockWidth;
+                childWidthSizingMode = SizingMode.FitContent;
+            }
+
+            LayoutAlgorithm.CalculateLayoutInternal(
+                child, childWidth, childHeight, direction,
+                childWidthSizingMode, childHeightSizingMode,
+                containingBlockWidth, containingBlockHeight,
+                false, LayoutPassReason.AbsMeasureChild,
+                ref layoutMarkerData, depth, generationCount);
+
+            childWidth = child.Layout.GetMeasuredDimension(Dimension.Width) +
+                child.Style.ComputeMarginForAxis(FlexDirection.Row, containingBlockWidth);
+            childHeight = child.Layout.GetMeasuredDimension(Dimension.Height) +
+                child.Style.ComputeMarginForAxis(FlexDirection.Column, containingBlockWidth);
         }
 
-        // Position the child on main axis
-        PositionAbsoluteChild(containingNode, parent, child, mainAxis, true,
-            FlexDirectionUtils.IsRow(mainAxis) ? containingBlockWidth : containingBlockHeight,
-            FlexDirectionUtils.IsRow(mainAxis) ? containingBlockWidth : containingBlockHeight,
-            direction);
+        LayoutAlgorithm.CalculateLayoutInternal(
+            child, childWidth, childHeight, direction,
+            SizingMode.StretchFit, SizingMode.StretchFit,
+            containingBlockWidth, containingBlockHeight,
+            true, LayoutPassReason.AbsLayout,
+            ref layoutMarkerData, depth, generationCount);
 
-        // Position the child on cross axis
-        PositionAbsoluteChild(containingNode, parent, child, crossAxis, false,
-            FlexDirectionUtils.IsRow(crossAxis) ? containingBlockWidth : containingBlockHeight,
-            FlexDirectionUtils.IsRow(crossAxis) ? containingBlockWidth : containingBlockHeight,
-            direction);
+        PositionAbsoluteChild(containingNode, parent, child, direction,
+            mainAxis, true, containingBlockWidth, containingBlockHeight);
+        PositionAbsoluteChild(containingNode, parent, child, direction,
+            crossAxis, false, containingBlockWidth, containingBlockHeight);
     }
 
     /// <summary>
     /// Recursively layout absolute descendants.
+    /// Matches C++ layoutAbsoluteDescendants.
     /// </summary>
     public static void LayoutAbsoluteDescendants(
         Node containingNode, Node currentNode,
-        SizingMode widthSizingMode, Direction direction,
-        float containingBlockWidth, float containingBlockHeight,
-        uint generationCount, uint depth, uint totalNodeCount)
+        SizingMode widthSizingMode, Direction currentNodeDirection,
+        ref LayoutData layoutMarkerData,
+        uint currentDepth, uint generationCount,
+        float currentNodeLeftOffsetFromContainingBlock,
+        float currentNodeTopOffsetFromContainingBlock,
+        float containingNodeAvailableInnerWidth,
+        float containingNodeAvailableInnerHeight)
     {
-        for (int i = 0; i < currentNode.GetDirectChildCount(); i++)
+        foreach (var child in currentNode.GetLayoutableChildren())
         {
-            var child = currentNode.GetChild(i);
-
-            if (child.Style.Display == Display.Contents)
+            if (child.Style.Display == Display.None)
             {
-                // Recurse into contents nodes
-                LayoutAbsoluteDescendants(containingNode, child,
-                    widthSizingMode, direction,
-                    containingBlockWidth, containingBlockHeight,
-                    generationCount, depth, totalNodeCount);
                 continue;
             }
-
-            if (child.Style.PositionType != PositionType.Absolute)
-                continue;
-
-            // Only layout if this child's containing block is the current containing node
-            var childContainingBlock = child.Owner;
-            while (childContainingBlock != null &&
-                   childContainingBlock != containingNode &&
-                   !childContainingBlock.AlwaysFormsContainingBlock &&
-                   childContainingBlock.Style.PositionType != PositionType.Absolute)
+            else if (child.Style.PositionType == PositionType.Absolute)
             {
-                childContainingBlock = childContainingBlock.Owner;
-            }
+                float containingBlockWidth =
+                    containingNode.Layout.GetMeasuredDimension(Dimension.Width) -
+                    containingNode.Style.ComputeBorderForAxis(FlexDirection.Row);
+                float containingBlockHeight =
+                    containingNode.Layout.GetMeasuredDimension(Dimension.Height) -
+                    containingNode.Style.ComputeBorderForAxis(FlexDirection.Column);
 
-            if (childContainingBlock == containingNode || childContainingBlock == null)
-            {
-                LayoutAbsoluteChild(containingNode, currentNode, child,
+                LayoutAbsoluteChild(
+                    containingNode, currentNode, child,
                     containingBlockWidth, containingBlockHeight,
-                    widthSizingMode, direction,
-                    generationCount, depth + 1, totalNodeCount);
+                    widthSizingMode, currentNodeDirection,
+                    ref layoutMarkerData,
+                    currentDepth, generationCount);
+
+                // Set trailing positions for absolute children
+                var parentMainAxis = FlexDirectionUtils.ResolveDirection(
+                    currentNode.Style.FlexDirection, currentNodeDirection);
+                var parentCrossAxis = FlexDirectionUtils.ResolveCrossDirection(
+                    parentMainAxis, currentNodeDirection);
+
+                if (FlexDirectionUtils.NeedsTrailingPosition(parentMainAxis))
+                {
+                    bool mainInsetsDefined = FlexDirectionUtils.IsRow(parentMainAxis)
+                        ? child.Style.HorizontalInsetsDefined
+                        : child.Style.VerticalInsetsDefined;
+                    TrailingPosition.SetChildTrailingPosition(
+                        mainInsetsDefined ? containingNode : currentNode,
+                        child, parentMainAxis);
+                }
+                if (FlexDirectionUtils.NeedsTrailingPosition(parentCrossAxis))
+                {
+                    bool crossInsetsDefined = FlexDirectionUtils.IsRow(parentCrossAxis)
+                        ? child.Style.HorizontalInsetsDefined
+                        : child.Style.VerticalInsetsDefined;
+                    TrailingPosition.SetChildTrailingPosition(
+                        crossInsetsDefined ? containingNode : currentNode,
+                        child, parentCrossAxis);
+                }
+
+                // Adjust positions for nested containing blocks
+                float childLeftPosition = child.Layout.GetPosition(PhysicalEdge.Left);
+                float childTopPosition = child.Layout.GetPosition(PhysicalEdge.Top);
+
+                float childLeftOffsetFromParent = child.Style.HorizontalInsetsDefined
+                    ? (childLeftPosition - currentNodeLeftOffsetFromContainingBlock)
+                    : childLeftPosition;
+                float childTopOffsetFromParent = child.Style.VerticalInsetsDefined
+                    ? (childTopPosition - currentNodeTopOffsetFromContainingBlock)
+                    : childTopPosition;
+
+                child.SetLayoutPosition(childLeftOffsetFromParent, PhysicalEdge.Left);
+                child.SetLayoutPosition(childTopOffsetFromParent, PhysicalEdge.Top);
+            }
+            else if (child.Style.PositionType == PositionType.Static &&
+                     !child.AlwaysFormsContainingBlock)
+            {
+                Direction childDirection = child.ResolveDirection(currentNodeDirection);
+
+                float childLeftOffsetFromContainingBlock =
+                    currentNodeLeftOffsetFromContainingBlock +
+                    child.Layout.GetPosition(PhysicalEdge.Left);
+                float childTopOffsetFromContainingBlock =
+                    currentNodeTopOffsetFromContainingBlock +
+                    child.Layout.GetPosition(PhysicalEdge.Top);
+
+                LayoutAbsoluteDescendants(
+                    containingNode, child,
+                    widthSizingMode, childDirection,
+                    ref layoutMarkerData,
+                    currentDepth + 1, generationCount,
+                    childLeftOffsetFromContainingBlock,
+                    childTopOffsetFromContainingBlock,
+                    containingNodeAvailableInnerWidth,
+                    containingNodeAvailableInnerHeight);
             }
         }
-    }
-
-    private static FloatOptional ResolveAbsoluteChildDimension(
-        Node child, float containingBlockWidth, float containingBlockHeight, Dimension dimension)
-    {
-        var styleDim = child.Style.GetDimension(dimension);
-        var referenceSize = dimension == Dimension.Width ? containingBlockWidth : containingBlockHeight;
-        return styleDim.Resolve(referenceSize);
     }
 }

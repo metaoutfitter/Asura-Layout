@@ -350,8 +350,27 @@ internal static partial class LayoutAlgorithm
             var child = node.GetChild(i);
             if (child.Style.Display == Display.Contents)
             {
+                // Reset layout to zero state (matching C++ getLayout() = {})
+                child.Layout.SetPosition(PhysicalEdge.Left, 0);
+                child.Layout.SetPosition(PhysicalEdge.Top, 0);
+                child.Layout.SetPosition(PhysicalEdge.Right, 0);
+                child.Layout.SetPosition(PhysicalEdge.Bottom, 0);
+                child.Layout.SetMargin(PhysicalEdge.Left, 0);
+                child.Layout.SetMargin(PhysicalEdge.Top, 0);
+                child.Layout.SetMargin(PhysicalEdge.Right, 0);
+                child.Layout.SetMargin(PhysicalEdge.Bottom, 0);
+                child.Layout.SetBorder(PhysicalEdge.Left, 0);
+                child.Layout.SetBorder(PhysicalEdge.Top, 0);
+                child.Layout.SetBorder(PhysicalEdge.Right, 0);
+                child.Layout.SetBorder(PhysicalEdge.Bottom, 0);
+                child.Layout.SetPadding(PhysicalEdge.Left, 0);
+                child.Layout.SetPadding(PhysicalEdge.Top, 0);
+                child.Layout.SetPadding(PhysicalEdge.Right, 0);
+                child.Layout.SetPadding(PhysicalEdge.Bottom, 0);
                 child.Layout.SetDimension(Dimension.Width, 0);
                 child.Layout.SetDimension(Dimension.Height, 0);
+                child.Layout.SetMeasuredDimension(Dimension.Width, 0);
+                child.Layout.SetMeasuredDimension(Dimension.Height, 0);
                 child.SetHasNewLayout(true);
                 child.SetDirty(false);
                 CleanupContentsNodesRecursively(child);
