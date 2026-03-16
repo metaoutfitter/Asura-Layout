@@ -580,6 +580,21 @@ internal class Node
     // --- Reset ---
 
     /// <summary>
+    /// Resets all fields for pool reuse, then re-initializes with the given config.
+    /// Used by NodePool to recycle nodes.
+    /// </summary>
+    public void Reset(Config config)
+    {
+        Clear();
+        config_ = config;
+        if (config.UseWebDefaults)
+        {
+            style_.FlexDirection = FlexDirection.Row;
+            style_.AlignContent = Align.Stretch;
+        }
+    }
+
+    /// <summary>
     /// Resets all fields for pool reuse.
     /// </summary>
     public void Clear()
