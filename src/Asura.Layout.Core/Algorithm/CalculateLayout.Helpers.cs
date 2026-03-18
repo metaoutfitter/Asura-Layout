@@ -413,7 +413,7 @@ internal static partial class LayoutAlgorithm
         uint depth, uint generationCount)
     {
         float totalOuterFlexBasis = 0f;
-        Node singleFlexChild = null;
+        Node? singleFlexChild = null;
         bool isMainAxisRow = FlexDirectionUtils.IsRow(mainAxis);
         SizingMode sizingModeMainDim = isMainAxisRow ? widthSizingMode : heightSizingMode;
 

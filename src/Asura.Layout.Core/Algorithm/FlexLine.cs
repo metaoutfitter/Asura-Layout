@@ -80,7 +80,7 @@ internal static class FlexLineCalculator
         float sizeConsumed = 0f;
         float sizeConsumedIncludingMinConstraint = 0f;
         int i = 0;
-        Node firstElementInLine = null;
+        Node? firstElementInLine = null;
 
         foreach (var child in node.GetLayoutableChildren())
         {

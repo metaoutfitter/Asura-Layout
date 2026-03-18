@@ -5,3 +5,5 @@ obj/
 yoga-upstream/
 yoga-ref/
 *.bak
+/CalculateLayout.cpp
+/CalculateLayout.h

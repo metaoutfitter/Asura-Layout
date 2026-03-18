@@ -12,9 +12,11 @@ internal struct GridTrackSize : IEquatable<GridTrackSize>
     public StyleSizeLength MinSizingFunction;
     public StyleSizeLength MaxSizingFunction;
 
+#pragma warning disable CS0649 // Fields assigned during grid track resolution
     public float BaseSize;
     public float GrowthLimit;
     public bool InfinitelyGrowable;
+#pragma warning restore CS0649
 
     public static GridTrackSize AutoTrack() => new()
     {
@@ -58,7 +60,7 @@ internal struct GridTrackSize : IEquatable<GridTrackSize>
         MinSizingFunction == other.MinSizingFunction &&
         MaxSizingFunction == other.MaxSizingFunction;
 
-    public override bool Equals(object obj) => obj is GridTrackSize other && Equals(other);
+    public override bool Equals(object? obj) => obj is GridTrackSize other && Equals(other);
     public override int GetHashCode() => HashCode.Combine(MinSizingFunction, MaxSizingFunction);
 
     public static bool operator ==(GridTrackSize left, GridTrackSize right) => left.Equals(right);

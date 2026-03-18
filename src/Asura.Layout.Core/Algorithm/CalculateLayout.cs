@@ -21,7 +21,9 @@ internal struct LayoutData
     public int CachedLayouts;
     public int CachedMeasures;
     public int MeasureCallbacks;
+#pragma warning disable CS0649 // Diagnostic counter, assigned by future instrumentation
     public int MaxMeasureCache;
+#pragma warning restore CS0649
 }
 
 /// <summary>
@@ -144,7 +146,6 @@ internal static partial class LayoutAlgorithm
         float cachedWidth = float.NaN;
         float cachedHeight = float.NaN;
         int cachedIndex = -1; // -1 = no cache, -2 = cached layout
-        bool useCachedLayout = false;
 
         if (node.HasMeasureFunc)
         {
@@ -159,7 +160,7 @@ internal static partial class LayoutAlgorithm
                     layout.CachedLayout.ComputedWidth, layout.CachedLayout.ComputedHeight))
             {
                 hasCachedResult = true;
-                useCachedLayout = true;
+
                 cachedWidth = layout.CachedLayout.ComputedWidth;
                 cachedHeight = layout.CachedLayout.ComputedHeight;
             }
@@ -191,7 +192,7 @@ internal static partial class LayoutAlgorithm
                 layout.CachedLayout.HeightSizingMode == heightSizingMode)
             {
                 hasCachedResult = true;
-                useCachedLayout = true;
+
                 cachedWidth = layout.CachedLayout.ComputedWidth;
                 cachedHeight = layout.CachedLayout.ComputedHeight;
             }

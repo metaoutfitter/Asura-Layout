@@ -28,7 +28,7 @@ internal struct GridLine : IEquatable<GridLine>
     public bool IsSpan => Type == GridLineType.Span;
 
     public bool Equals(GridLine other) => Type == other.Type && Integer == other.Integer;
-    public override bool Equals(object obj) => obj is GridLine other && Equals(other);
+    public override bool Equals(object? obj) => obj is GridLine other && Equals(other);
     public override int GetHashCode() => HashCode.Combine(Type, Integer);
 
     public static bool operator ==(GridLine left, GridLine right) => left.Equals(right);

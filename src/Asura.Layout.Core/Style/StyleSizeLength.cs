@@ -70,7 +70,7 @@ internal readonly struct StyleSizeLength : IEquatable<StyleSizeLength>
     }
 
     public bool Equals(StyleSizeLength other) => _value == other._value && _unit == other._unit;
-    public override bool Equals(object obj) => obj is StyleSizeLength other && Equals(other);
+    public override bool Equals(object? obj) => obj is StyleSizeLength other && Equals(other);
     public override int GetHashCode() => HashCode.Combine(_value, _unit);
 
     public static bool operator ==(StyleSizeLength left, StyleSizeLength right) => left.Equals(right);

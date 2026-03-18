@@ -30,7 +30,7 @@ internal readonly struct FloatOptional : IEquatable<FloatOptional>
 
     public bool Equals(FloatOptional other) =>
         (IsUndefined && other.IsUndefined) || _value == other._value;
-    public override bool Equals(object obj) => obj is FloatOptional other && Equals(other);
+    public override bool Equals(object? obj) => obj is FloatOptional other && Equals(other);
     public override int GetHashCode() => _value.GetHashCode();
 
     public static bool operator ==(FloatOptional left, FloatOptional right) => left.Equals(right);

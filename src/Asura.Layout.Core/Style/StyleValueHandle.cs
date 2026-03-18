@@ -77,7 +77,7 @@ internal struct StyleValueHandle : IEquatable<StyleValueHandle>
     }
 
     public readonly bool Equals(StyleValueHandle other) => _repr == other._repr;
-    public override readonly bool Equals(object obj) => obj is StyleValueHandle other && Equals(other);
+    public override readonly bool Equals(object? obj) => obj is StyleValueHandle other && Equals(other);
     public override readonly int GetHashCode() => _repr.GetHashCode();
 
     public static bool operator ==(StyleValueHandle left, StyleValueHandle right) => left.Equals(right);

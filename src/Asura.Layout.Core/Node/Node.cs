@@ -160,7 +160,7 @@ internal class Node
     /// </summary>
     public int GetDirectChildCount() => children_?.Count ?? 0;
 
-    public Node GetChild(int index) => children_[index];
+    public Node GetChild(int index) => children_![index];
 
     public void InsertChild(Node child, int index)
     {
