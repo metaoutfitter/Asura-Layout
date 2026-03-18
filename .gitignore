@@ -3,3 +3,5 @@ obj/
 *.user
 .vs/
 yoga-upstream/
+yoga-ref/
+*.bak
